@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ببینیم | Bebineem — تماشای هم‌زمان فیلم و سریال</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <style>
+    :root {
+      --bg: #0E1117;
+      --surface: #161B26;
+      --elevated: #1E2534;
+      --border: #262E42;
+      --primary: #FF6B2B;
+      --primary-hover: #FF8247;
+      --accent: #FF4D6D;
+      --success: #22C55E;
+      --warning: #F59E0B;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% -10%, #1C1628 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    button, input { font-family: inherit; }
+    .hidden { display: none !important; }
+
+    /* Topbar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px; background: rgba(22, 27, 38, 0.9);
+      border-bottom: 1px solid var(--border); backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 40; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: rgba(255, 107, 43, 0.16); color: var(--primary); border: 1px solid rgba(255,107,43,0.4);
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 16px; border-radius: 12px; border: 1px solid transparent;
+      font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s ease;
+      text-decoration: none; color: var(--text); background: var(--elevated);
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+    .btn-icon { padding: 8px; width: 36px; height: 36px; border-radius: 10px; }
+
+    /* Smart OS Download Banner */
+    .os-banner {
+      max-width: 960px; margin: 18px auto 0; padding: 14px 18px;
+      background: linear-gradient(135deg, rgba(255,107,43,0.16), rgba(30,37,52,0.92));
+      border: 1px solid rgba(255,107,43,0.45); border-radius: 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .os-banner-info h3 { font-size: 15px; font-weight: 800; margin-bottom: 2px; }
+    .os-banner-info p { font-size: 12.5px; color: var(--muted); }
+    .os-banner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Home Layout */
+    .home-wrap {
+      max-width: 960px; margin: 20px auto 40px; padding: 0 16px;
+      display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; align-items: start;
+    }
+    @media (max-width: 820px) { .home-wrap { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 24px;
+    }
+    .fox-hero { text-align: center; margin-bottom: 18px; }
+    .fox-hero h1 { font-size: 20px; font-weight: 800; margin-top: 10px; }
+    .fox-hero p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      background: var(--elevated); border: 1px solid var(--border);
+      color: var(--text); font-size: 14px; outline: none;
+    }
+    .input:focus { border-color: var(--primary); }
+    .code-input {
+      direction: ltr; text-align: center; font-size: 19px; font-weight: 800;
+      letter-spacing: 5px; text-transform: uppercase; padding-right: 44px;
+    }
+    .paste-btn {
+      position: absolute; right: 8px; background: transparent; border: none;
+      color: var(--primary); cursor: pointer; font-size: 16px; padding: 6px;
+    }
+    .divider {
+      display: flex; align-items: center; gap: 10px; margin: 18px 0;
+      color: var(--muted); font-size: 12px;
+    }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* Guide Card */
+    .guide-card h2 { font-size: 16px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .guide-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .guide-item {
+      background: var(--elevated); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; font-size: 12.5px;
+    }
+    .guide-item strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .ok-tag { color: var(--success); }
+    .warn-tag { color: var(--warning); }
+    .compare-box {
+      background: rgba(255,107,43,0.08); border: 1px dashed rgba(255,107,43,0.45);
+      border-radius: 12px; padding: 12px; font-size: 12.5px; color: var(--muted);
+    }
+    .compare-box strong { color: var(--text); }
+
+    /* Room Layout */
+    .room-wrap {
+      max-width: 1440px; margin: 0 auto; padding: 12px;
+      display: grid; grid-template-columns: 1fr 340px; gap: 12px;
+      height: calc(100vh - 64px);
+    }
+    @media (max-width: 960px) {
+      .room-wrap { grid-template-columns: 1fr; height: auto; }
+    }
+    .player-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .room-subbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px;
+    }
+    .code-pill {
+      display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+      background: rgba(255,107,43,0.18); border: 1px solid rgba(255,107,43,0.5);
+      color: var(--primary); padding: 4px 12px; border-radius: 8px;
+      font-weight: 800; letter-spacing: 2px; direction: ltr; font-size: 14px;
+    }
+
+    .video-stage {
+      position: relative; flex: 1; min-height: 280px; background: #000;
+      border-radius: 16px; border: 1px solid var(--border); overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    video::cue {
+      font-family: 'Vazirmatn', sans-serif;
+      font-size: 1.15em;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+    }
+    .empty-stage {
+      text-align: center; padding: 24px; max-width: 480px;
+    }
+    .empty-stage h3 { font-size: 17px; margin-bottom: 6px; }
+    .empty-stage p { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .sync-pill {
+      position: absolute; top: 12px; right: 12px; z-index: 10;
+      background: rgba(0,0,0,0.68); border: 1px solid rgba(34,197,94,0.6);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; color: #fff;
+    }
+    .countdown-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.6); z-index: 20;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .countdown-circle {
+      width: 110px; height: 110px; border-radius: 50%; background: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 54px; font-weight: 900; color: #fff; box-shadow: 0 0 36px rgba(255,107,43,0.6);
+    }
+    .reactions-layer {
+      position: absolute; left: 16px; bottom: 20px; z-index: 15; pointer-events: none;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .reaction-bubble {
+      background: rgba(0,0,0,0.65); padding: 5px 11px; border-radius: 999px;
+      font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+      animation: floatUp 2.4s ease forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(10px); }
+      15% { opacity: 1; }
+      80% { opacity: 0.9; }
+      100% { opacity: 0; transform: translateY(-48px); }
+    }
+
+    .controls-bar {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .timeline-row { display: flex; align-items: center; gap: 10px; direction: ltr; }
+    .timeline-row input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .time-label { font-size: 12px; color: var(--muted); min-width: 44px; text-align: center; }
+    .controls-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spacer { flex: 1; }
+
+    /* Social Panel */
+    .social-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      display: flex; flex-direction: column; min-height: 360px; overflow: hidden;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px; border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      padding: 8px 6px; border-radius: 10px; border: 1px solid transparent;
+      background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(255,107,43,0.18); border-color: rgba(255,107,43,0.5); color: var(--primary); }
+    .reactions-strip {
+      display: flex; justify-content: space-around; padding: 6px; border-bottom: 1px solid var(--border);
+    }
+    .react-btn { background: transparent; border: none; font-size: 18px; cursor: pointer; padding: 4px; border-radius: 8px; }
+    .react-btn:hover { background: var(--elevated); }
+    .panel-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .msg {
+      max-width: 85%; padding: 8px 11px; border-radius: 12px; font-size: 13px;
+      background: var(--elevated); border: 1px solid var(--border); align-self: flex-start;
+    }
+    .msg.me {
+      background: rgba(255,107,43,0.18); border-color: rgba(255,107,43,0.45); align-self: flex-end;
+    }
+    .msg-author { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+    .msg.me .msg-author { color: var(--primary); }
+    .typing-bar { font-size: 11px; color: var(--primary); padding: 0 12px 4px; font-style: italic; min-height: 18px; }
+    .chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); }
+
+    .poll-opt {
+      background: var(--elevated); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; cursor: pointer; transition: 0.15s;
+    }
+    .poll-opt.voted { border-color: var(--primary); }
+    .poll-bar-bg { height: 6px; background: var(--bg); border-radius: 6px; margin-top: 6px; overflow: hidden; }
+    .poll-bar-fill { height: 100%; background: var(--primary); border-radius: 6px; transition: width 0.25s; }
+
+    .queue-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--elevated); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+    }
+
+    /* Toast & Modal */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 90;
+      background: var(--elevated); border: 1px solid var(--primary); color: #fff;
+      padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 80;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 22px; width: 100%; max-width: 440px;
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true">
+        <polygon points="15,15 40,35 20,52" fill="#FF6B2B"/>
+        <polygon points="85,15 60,35 80,52" fill="#FF6B2B"/>
+        <polygon points="20,45 50,88 80,45 65,30 35,30" fill="#FF6B2B"/>
+        <polygon points="32,58 50,88 68,58 50,66" fill="#FFFFFF"/>
+        <circle cx="38" cy="52" r="4.5" fill="#0E1117"/>
+        <circle cx="62" cy="52" r="4.5" fill="#0E1117"/>
+        <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
+      </svg>
+      <span data-i18n="appName">ببینیم</span>
+      <span class="badge">Web v2.1</span>
+    </div>
+    <div class="topbar-actions">
+      <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
+        ⬇️ <span id="topDownloadLabel">دانلود اپلیکیشن</span>
+      </a>
+      <button id="langBtn" class="btn btn-outline btn-sm" type="button">🌐 EN</button>
+      <button id="settingsBtn" class="btn btn-outline btn-sm" type="button">⚙️ <span data-i18n="serverBtn">سرور</span></button>
+    </div>
+  </header>
+
+  <!-- HOME VIEW -->
+  <main id="homeView">
+    <!-- Smart OS Download Banner -->
+    <section class="os-banner" id="osBanner">
+      <div class="os-banner-info">
+        <h3 id="osBannerTitle">نسخه نصبی ببینیم برای دستگاه تو آماده است!</h3>
+        <p id="osBannerDesc">برای پخش بدون دردسر فایل‌های MKV / x265 / صدای AC3 و استریم مستقیم روی Wi-Fi، نسخه اختصاصی دستگاهت رو دانلود کن.</p>
+      </div>
+      <div class="os-banner-actions">
+        <a id="osPrimaryDl" class="btn btn-primary" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">⬇️ دانلود نسخه پیشنهادی</a>
+        <a id="osSecondaryDl" class="btn btn-outline btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">سایر نسخه‌ها</a>
+      </div>
+    </section>
+
+    <div class="home-wrap">
+      <!-- Create / Join Card -->
+      <section class="card">
+        <div class="fox-hero">
+          <svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true">
+            <polygon points="15,15 40,35 20,52" fill="#FF6B2B"/>
+            <polygon points="85,15 60,35 80,52" fill="#FF6B2B"/>
+            <polygon points="20,45 50,88 80,45 65,30 35,30" fill="#FF6B2B"/>
+            <polygon points="32,58 50,88 68,58 50,66" fill="#FFFFFF"/>
+            <circle cx="38" cy="52" r="4.5" fill="#0E1117"/>
+            <circle cx="62" cy="52" r="4.5" fill="#0E1117"/>
+            <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
+          </svg>
+          <h1 data-i18n="homeHeadline">با دوستات فیلم ببین، مستقیم تو مرورگر</h1>
+          <p data-i18n="homeSub">بدون ثبت‌نام و رمز؛ اتاق بساز، کد ۶ رقمی رو بفرست و با هم ببینین.</p>
+        </div>
+
+        <div class="field">
+          <label data-i18n="nameLabel">اسمت چی باشه؟ (اختیاری)</label>
+          <input id="nameInput" class="input" type="text" maxlength="28" placeholder="مثلاً: پنی، سارا، علی..." />
+        </div>
+
+        <button id="createBtn" class="btn btn-primary" style="width:100%;" type="button">
+          ➕ <span data-i18n="createRoom">ساخت اتاق جدید با یک کلیک</span>
+        </button>
+
+        <div class="divider"><span data-i18n="orJoin">یا برو تو اتاق دوستات</span></div>
+
+        <div class="field">
+          <div class="input-wrap">
+            <input id="codeInput" class="input code-input" type="text" maxlength="6" placeholder="K7M4P9" autocomplete="off" />
+            <button id="pasteBtn" class="paste-btn" type="button" title="چسباندن کد">📋</button>
+          </div>
+        </div>
+
+        <button id="joinBtn" class="btn btn-outline" style="width:100%;" type="button">
+          🚪 <span data-i18n="joinRoom">ورود به اتاق</span>
+        </button>
+      </section>
+
+      <!-- Educational Guide Card -->
+      <section class="card guide-card">
+        <h2>📘 <span data-i18n="guideTitle">راهنمای نسخه تحت وب و مقایسه با اپلیکیشن</span></h2>
+        <ul class="guide-list">
+          <li class="guide-item">
+            <strong class="ok-tag">✅ چه چیزهایی همین الان توی مرورگر عالی کار می‌کنه؟</strong>
+            پخش هم‌زمان فایل‌های <strong>MP4 و WebM</strong> (فایل محلی یا لینک مستقیم)، تعمیر خودکار زیرنویس فارسی <code>.srt</code> و تنظیم تأخیر زنده، چت، نظرسنجی فیلم، صف پخش و شمارش معکوس ۳-۲-۱ — همگام با دوستات روی اندروید و ویندوز!
+          </li>
+          <li class="guide-item">
+            <strong class="warn-tag">⚠️ محدودیت مرورگرها چیه؟</strong>
+            مرورگرها (کروم، سافاری و اج) به خاطر محدودیت ذاتی وب، فایل‌های <strong>MKV با کدک x265 یا صدای AC3/EAC3</strong> و لینک‌های دانلود بدون اجازه CORS رو پخش نمی‌کنن و امکان استریم مستقیم Wi-Fi هم ندارن.
+          </li>
+          <li class="guide-item">
+            <strong>🚀 راه‌حل برای فیلم‌های MKV و دو زبانه:</strong>
+            برای تماشای هر فیلمی بدون هیچ محدودیتی (MKV، دوبله دو زبانه، زیرنویس داخلی و پخش مستقیم فایل روی Wi-Fi)، کافیه نسخه رایگان دستگاه خودت رو از دکمه بالا دانلود و نصب کنی.
+          </li>
+        </ul>
+        <div class="compare-box">
+          <strong>💡 نکته مهم برای شروع:</strong> بعد از ساخت اتاق، روی کد ۶ رقمی کلیک کن تا کپی بشه و برای دوستات بفرست. حتی اگه لحظه‌ای بری تلگرام، اتاق تا <strong>۲ دقیقه</strong> زنده می‌مونه!
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ROOM VIEW -->
+  <section id="roomView" class="room-wrap hidden">
+    <div class="player-col">
+      <!-- Room Sub-Bar -->
+      <div class="room-subbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="leaveBtn" class="btn btn-outline btn-sm" type="button">← خروج</button>
+          <span class="code-pill" id="roomCodePill" title="کلیک برای کپی">------ 📋</span>
+          <span class="badge" id="participantsPill">1 نفر</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <label id="hostOnlyWrap" class="btn btn-outline btn-sm hidden" style="cursor:pointer;">
+            <input type="checkbox" id="hostOnlyChk" /> فقط میزبان
+          </label>
+          <button id="pickLocalBtn" class="btn btn-outline btn-sm" type="button">📂 فایل MP4/WebM</button>
+          <button id="directUrlBtn" class="btn btn-outline btn-sm" type="button">🔗 لینک مستقیم</button>
+          <button id="pickSubBtn" class="btn btn-outline btn-sm" type="button">💬 زیرنویس .srt</button>
+          <button id="countdownBtn" class="btn btn-outline btn-sm" type="button">⏱️ ۳-۲-۱</button>
+        </div>
+      </div>
+
+      <!-- Hidden File Inputs -->
+      <input id="localVideoInput" type="file" accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.m4v" class="hidden" />
+      <input id="subtitleFileInput" type="file" accept=".srt,.vtt" class="hidden" />
+
+      <!-- Video Stage -->
+      <div class="video-stage" id="videoStage">
+        <video id="videoEl" playsinline class="hidden"></video>
+        <div class="empty-stage" id="emptyStage">
+          <div style="font-size:46px;margin-bottom:8px;">🎬</div>
+          <h3 id="emptyTitle">هنوز فیلمی انتخاب نشده!</h3>
+          <p id="emptyDesc">توی نسخه وب می‌تونی فایل <strong>MP4 / WebM</strong> انتخاب کنی یا لینک مستقیم بدی. برای <strong>MKV / x265</strong> نسخه نصبی اندروید یا ویندوز رو دانلود کن.</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button id="emptyPickLocal" class="btn btn-primary" type="button">📂 انتخاب فایل MP4/WebM</button>
+            <button id="emptyPickUrl" class="btn btn-outline" type="button">🔗 لینک مستقیم</button>
+          </div>
+        </div>
+        <div class="sync-pill hidden" id="syncPill">🔄 همگام</div>
+        <div class="countdown-overlay hidden" id="countdownOverlay">
+          <div class="countdown-circle" id="countdownNum">3</div>
+        </div>
+        <div class="reactions-layer" id="reactionsLayer"></div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="controls-bar">
+        <div class="timeline-row">
+          <span class="time-label" id="curTimeLabel">00:00</span>
+          <input id="seekSlider" type="range" min="0" max="100" step="0.2" value="0" />
+          <span class="time-label" id="durTimeLabel">00:00</span>
+        </div>
+        <div class="controls-row">
+          <button id="playPauseBtn" class="btn btn-primary btn-icon" type="button">▶</button>
+          <button id="back10Btn" class="btn btn-outline btn-sm" type="button">-10s</button>
+          <button id="fwd10Btn" class="btn btn-outline btn-sm" type="button">+10s</button>
+          <span style="font-size:14px;">🔊</span>
+          <input id="volSlider" type="range" min="0" max="1" step="0.05" value="1" style="width:76px;accent-color:#fff;" />
+          <div class="spacer"></div>
+          <div id="subOffsetBox" class="hidden" style="display:flex;align-items:center;gap:4px;">
+            <span class="badge" id="subOffsetLabel">زیرنویس: 0.0s</span>
+            <button id="subMinusBtn" class="btn btn-outline btn-sm" type="button">-0.5s</button>
+            <button id="subPlusBtn" class="btn btn-outline btn-sm" type="button">+0.5s</button>
+          </div>
+          <button id="fsBtn" class="btn btn-outline btn-sm" type="button">⛶ تمام‌صفحه</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Social Panel (Chat | Poll | Queue) -->
+    <aside class="social-panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="chat" type="button">💬 گپ</button>
+        <button class="tab-btn" data-tab="poll" type="button">📊 نظرسنجی</button>
+        <button class="tab-btn" data-tab="queue" type="button">📃 صف پخش</button>
+      </div>
+
+      <!-- Chat Tab -->
+      <div id="tabChat" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="reactions-strip" id="reactionsStrip"></div>
+        <div class="panel-body" id="chatMessages"></div>
+        <div class="typing-bar" id="typingBar"></div>
+        <form class="chat-form" id="chatForm">
+          <input id="chatInput" class="input" type="text" placeholder="یه چیزی بنویس..." autocomplete="off" />
+          <button class="btn btn-primary btn-sm" type="submit">ارسال</button>
+        </form>
+      </div>
+
+      <!-- Poll Tab -->
+      <div id="tabPoll" class="panel-body hidden"></div>
+
+      <!-- Queue Tab -->
+      <div id="tabQueue" class="panel-body hidden"></div>
+    </aside>
+  </section>
+
+  <!-- Direct URL Modal -->
+  <div id="urlModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>🔗 پخش از لینک مستقیم (MP4 / WebM)</h3>
+      <div class="field">
+        <label>لینک مستقیم فایل ویدیو:</label>
+        <input id="directUrlInput" class="input" style="direction:ltr;" placeholder="https://example.com/movie.mp4" />
+      </div>
+      <div class="field">
+        <label>اسم فیلم (اختیاری):</label>
+        <input id="directTitleInput" class="input" placeholder="مثلاً: Interstellar" />
+      </div>
+      <div class="modal-actions">
+        <button id="urlCancelBtn" class="btn btn-outline btn-sm" type="button">بی‌خیال</button>
+        <button id="urlSubmitBtn" class="btn btn-primary btn-sm" type="button">پخش برای اتاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Server Settings Modal -->
+  <div id="serverModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>⚙️ تنظیمات آدرس سرور ببینیم</h3>
+      <div class="field">
+        <label>آدرس سرور Sync:</label>
+        <input id="serverUrlInput" class="input" style="direction:ltr;" />
+      </div>
+      <div class="modal-actions">
+        <button id="serverCancelBtn" class="btn btn-outline btn-sm" type="button">بی‌خیال</button>
+        <button id="serverSaveBtn" class="btn btn-primary btn-sm" type="button">ذخیره</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const RELEASES_BASE = 'https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download';
+    const APK_URL = `${RELEASES_BASE}/bebineem-android.apk`;
+    const WIN_URL = `${RELEASES_BASE}/bebineem-windows-x64.zip`;
+    const RELEASES_PAGE = 'https://github.com/hiddenpni-maker/bebineem-app/releases/latest';
+    const DEFAULT_SERVER = 'https://bebineem-production.up.railway.app';
+
+    let serverUrl = localStorage.getItem('bebineem_server_url') || DEFAULT_SERVER;
+    let socket = null;
+    let currentRoom = null;
+    let clockOffsetMs = 0;
+    let loadedSrc = null;
+    let applyingRemote = false;
+    let draggingSeek = false;
+    let currentSubBlobUrl = null;
+    let currentSubTrackEl = null;
+    let typingTimer = null;
+    let localTypingTimer = null;
+    let isLocalTyping = false;
+    let isPersian = true;
+
+    const $ = (id) => document.getElementById(id);
+    const videoEl = $('videoEl');
+
+    // --- 1. Smart OS Detection for Download Buttons ---
+    function setupSmartOsDownloads() {
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      const isWindows = /Windows/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+
+      if (isAndroid) {
+        $('topDownloadBtn').href = APK_URL;
+        $('topDownloadLabel').textContent = 'دانلود اندروید (APK)';
+        $('osBannerTitle').textContent = '📱 گوشی اندرویدی تشخیص داده شد!';
+        $('osBannerDesc').textContent = 'برای پخش بدون دردسر MKV / x265 / دوبله و استریم Wi-Fi، فایل نصبی اندروید (APK) رو مستقیم دانلود کن.';
+        $('osPrimaryDl').href = APK_URL;
+        $('osPrimaryDl').textContent = '⬇️ دانلود مستقیم نسخه اندروید (APK)';
+        $('osSecondaryDl').href = WIN_URL;
+        $('osSecondaryDl').textContent = 'نسخه ویندوز';
+      } else if (isWindows) {
+        $('topDownloadBtn').href = WIN_URL;
+        $('topDownloadLabel').textContent = 'دانلود ویندوز (EXE)';
+        $('osBannerTitle').textContent = '💻 سیستم ویندوز تشخیص داده شد!';
+        $('osBannerDesc').textContent = 'برای پخش کامل MKV / x265 / AC3، کلیدهای میانبر و استریم مستقیم فایل روی Wi-Fi، نسخه ویندوز رو مستقیم دانلود کن.';
+        $('osPrimaryDl').href = WIN_URL;
+        $('osPrimaryDl').textContent = '⬇️ دانلود مستقیم نسخه ویندوز (ZIP)';
+        $('osSecondaryDl').href = APK_URL;
+        $('osSecondaryDl').textContent = 'نسخه اندروید (APK)';
+      } else if (isIOS) {
+        $('topDownloadBtn').href = RELEASES_PAGE;
+        $('topDownloadLabel').textContent = 'دانلود نسخه‌ها';
+        $('osBannerTitle').textContent = '🍎 روی آیفون/آیپد هستی — مستقیم از همین نسخه وب استفاده کن!';
+        $('osBannerDesc').textContent = 'نسخه نصبی برای اندروید و ویندوز موجوده؛ روی آیفون همین نسخه تحت وب عالی کار می‌کنه.';
+        $('osPrimaryDl').href = APK_URL;
+        $('osPrimaryDl').textContent = 'نسخه اندروید (APK)';
+        $('osSecondaryDl').href = WIN_URL;
+        $('osSecondaryDl').textContent = 'نسخه ویندوز (ZIP)';
+      } else {
+        $('osPrimaryDl').href = WIN_URL;
+        $('osPrimaryDl').textContent = '⬇️ نسخه ویندوز';
+        $('osSecondaryDl').href = APK_URL;
+        $('osSecondaryDl').textContent = '⬇️ نسخه اندروید (APK)';
+      }
+    }
+    setupSmartOsDownloads();
+
+    // --- 2. Helpers ---
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function extractRoomCode(raw) {
+      const link = raw.match(/room\/([A-Za-z0-9]{6})/i);
+      if (link) return link[1].toUpperCase();
+      const word = raw.match(/\b([A-Za-z0-9]{6})\b/);
+      if (word) return word[1].toUpperCase();
+      return raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      const mm = String(m).padStart(2, '0');
+      const ss = String(r).padStart(2, '0');
+      return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
+    // --- 3. Persian SRT Auto-Fixer & WebVTT Converter ---
+    function repairPersianSrt(uint8) {
+      let text = '';
+      if (uint8.length >= 2 && uint8[0] === 0xFF && uint8[1] === 0xFE) {
+        text = new TextDecoder('utf-16le').decode(uint8.subarray(2));
+      } else if (uint8.length >= 2 && uint8[0] === 0xFE && uint8[1] === 0xFF) {
+        text = new TextDecoder('utf-16be').decode(uint8.subarray(2));
+      } else {
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(uint8);
+        } catch {
+          text = new TextDecoder('windows-1256').decode(uint8);
+        }
+      }
+      text = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      text = text.replace(/ي/g, 'ی').replace(/ك/g, 'ک');
+      const lines = text.split('\n').map((line) => {
+        if (/[\u0600-\u06FF]/.test(line) && !line.includes('-->')) {
+          return '\u202B' + line + '\u202C';
+        }
+        return line;
+      });
+      return lines.join('\n');
+    }
+
+    function srtToVtt(srtText, offsetSec = 0) {
+      const shiftMs = Math.round((offsetSec || 0) * 1000);
+      const parseTs = (h, m, s, ms) => ((+h * 3600 + +m * 60 + +s) * 1000) + +ms;
+      const fmtTs = (totalMs) => {
+        const c = Math.max(0, totalMs);
+        const h = String(Math.floor(c / 3600000)).padStart(2, '0');
+        const m = String(Math.floor((c % 3600000) / 60000)).padStart(2, '0');
+        const s = String(Math.floor((c % 60000) / 1000)).padStart(2, '0');
+        const ms = String(c % 1000).padStart(3, '0');
+        return `${h}:${m}:${s}.${ms}`;
+      };
+      const converted = srtText.replace(
+        /(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/g,
+        (_, h1, m1, s1, ms1, h2, m2, s2, ms2) =>
+          `${fmtTs(parseTs(h1, m1, s1, ms1) + shiftMs)} --> ${fmtTs(parseTs(h2, m2, s2, ms2) + shiftMs)}`
+      );
+      return 'WEBVTT\n\n' + converted;
+    }
+
+    function applySubtitleToVideo(sub) {
+      if (!sub || !sub.content) return;
+      if (currentSubTrackEl) { currentSubTrackEl.remove(); currentSubTrackEl = null; }
+      if (currentSubBlobUrl) { URL.revokeObjectURL(currentSubBlobUrl); currentSubBlobUrl = null; }
+      const vtt = srtToVtt(sub.content, sub.offsetSec || 0);
+      currentSubBlobUrl = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt;charset=utf-8' }));
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = sub.fileName || 'Persian';
+      track.srclang = 'fa';
+      track.src = currentSubBlobUrl;
+      track.default = true;
+      videoEl.appendChild(track);
+      currentSubTrackEl = track;
+      setTimeout(() => {
+        if (videoEl.textTracks && videoEl.textTracks[0]) {
+          videoEl.textTracks[0].mode = 'showing';
+        }
+      }, 100);
+      $('subOffsetBox').classList.remove('hidden');
+      const sign = (sub.offsetSec || 0) >= 0 ? '+' : '';
+      $('subOffsetLabel').textContent = `زیرنویس: ${sign}${(sub.offsetSec || 0).toFixed(1)}s`;
+    }
+
+    // --- 4. Socket Connection ---
+    function ensureSocket() {
+      return new Promise((resolve, reject) => {
+        if (socket && socket.connected) return resolve(socket);
+        if (socket) socket.disconnect();
+        socket = io(serverUrl, { transports: ['websocket'], timeout: 7000 });
+        const timer = setTimeout(() => reject(new Error('پاسخی از سرور دریافت نشد (Timeout).')), 8000);
+
+        socket.on('connect', () => {
+          clearTimeout(timer);
+          const t0 = Date.now();
+          socket.emit('time:ping', { clientTimeMs: t0 }, (res) => {
+            if (res && res.serverTimeMs) {
+              const rtt = Date.now() - t0;
+              clockOffsetMs = res.serverTimeMs - (t0 + rtt / 2);
+            }
+          });
+          resolve(socket);
+        });
+        socket.on('connect_error', () => {
+          clearTimeout(timer);
+          reject(new Error('اتصال به سرور برقرار نشد. آدرس سرور را چک کن.'));
+        });
+
+        socket.on('room:updated', (room) => {
+          currentRoom = room;
+          renderRoom();
+          syncMediaIfNeeded();
+          applyRemotePlayback(room.playback);
+          if (room.subtitle) applySubtitleToVideo(room.subtitle);
+        });
+        socket.on('sync:update', (data) => {
+          if (currentRoom && data.playback) {
+            currentRoom.playback = data.playback;
+            applyRemotePlayback(data.playback);
+          }
+        });
+        socket.on('subtitle:broadcast', (sub) => {
+          if (currentRoom) currentRoom.subtitle = sub;
+          applySubtitleToVideo(sub);
+        });
+        socket.on('subtitle:offset_updated', (data) => {
+          if (currentRoom && currentRoom.subtitle) {
+            currentRoom.subtitle.offsetSec = data.offsetSec;
+            applySubtitleToVideo(currentRoom.subtitle);
+          }
+        });
+        socket.on('chat:message', (msg) => {
+          if (!currentRoom) return;
+          currentRoom.recentMessages.push(msg);
+          renderChat();
+        });
+        socket.on('chat:typing', (evt) => {
+          clearTimeout(typingTimer);
+          if (evt.isTyping) {
+            $('typingBar').textContent = `${evt.senderName} در حال نوشتن...`;
+            typingTimer = setTimeout(() => { $('typingBar').textContent = ''; }, 3000);
+          } else {
+            $('typingBar').textContent = '';
+          }
+        });
+        socket.on('chat:reaction', (r) => {
+          const b = document.createElement('div');
+          b.className = 'reaction-bubble';
+          b.innerHTML = `<span style="font-size:20px;">${r.emoji}</span><span>${r.senderName}</span>`;
+          $('reactionsLayer').appendChild(b);
+          setTimeout(() => b.remove(), 2500);
+        });
+        socket.on('room:countdown', (evt) => {
+          let n = evt.seconds || 3;
+          $('countdownOverlay').classList.remove('hidden');
+          $('countdownNum').textContent = n;
+          const iv = setInterval(() => {
+            n--;
+            if (n <= 0) {
+              clearInterval(iv);
+              $('countdownOverlay').classList.add('hidden');
+            } else {
+              $('countdownNum').textContent = n;
+            }
+          }, 1000);
+        });
+        socket.on('room:error', (e) => showToast(e.message || 'خطا'));
+      });
+    }
+
+    function canControl() {
+      if (!currentRoom || !socket) return false;
+      if (!currentRoom.hostOnlyControl) return true;
+      return currentRoom.hostId === socket.id;
+    }
+
+    // --- 5. Sync & Playback ---
+    function targetServerPos(pb) {
+      if (!pb) return 0;
+      if (!pb.isPlaying || pb.pausedForBuffer) return pb.positionSec || 0;
+      const now = Date.now() + clockOffsetMs;
+      return Math.max(0, (pb.positionSec || 0) + Math.max(0, (now - pb.updatedAtMs) / 1000));
+    }
+
+    function syncMediaIfNeeded() {
+      if (!currentRoom) return;
+      if (currentRoom.media.mode === 'url' && currentRoom.media.url && currentRoom.media.url !== loadedSrc) {
+        loadedSrc = currentRoom.media.url;
+        videoEl.src = loadedSrc;
+        videoEl.classList.remove('hidden');
+        $('emptyStage').classList.add('hidden');
+        $('syncPill').classList.remove('hidden');
+      }
+    }
+
+    function applyRemotePlayback(pb) {
+      if (!pb || !loadedSrc) return;
+      applyingRemote = true;
+      const target = targetServerPos(pb);
+      if (Math.abs(target - (videoEl.currentTime || 0)) > 1.2) {
+        videoEl.currentTime = target;
+      }
+      videoEl.playbackRate = 1.0;
+      if (pb.isPlaying && !pb.pausedForBuffer) {
+        videoEl.play().catch(() => {});
+        $('syncPill').textContent = '🔄 همگام';
+      } else {
+        videoEl.pause();
+        $('syncPill').textContent = pb.pausedForBuffer
+          ? `⏳ صبر برای ${pb.bufferingUserName || '...'}`
+          : '⏸ متوقف';
+      }
+      setTimeout(() => { applyingRemote = false; }, 250);
+    }
+
+    setInterval(() => {
+      if (!currentRoom || !loadedSrc || applyingRemote || draggingSeek) return;
+      const pb = currentRoom.playback;
+      if (!pb || !pb.isPlaying || pb.pausedForBuffer) return;
+      const target = targetServerPos(pb);
+      const diff = target - videoEl.currentTime;
+      const abs = Math.abs(diff);
+      if (abs > 2.5) {
+        videoEl.currentTime = target;
+        videoEl.playbackRate = 1.0;
+        $('syncPill').textContent = '🔄 همگام‌سازی مجدد';
+      } else if (abs >= 0.35) {
+        videoEl.playbackRate = diff > 0 ? 1.05 : 0.95;
+        $('syncPill').textContent = diff > 0 ? '⚡ تنظیم نرم (1.05x)' : '🐢 تنظیم نرم (0.95x)';
+      } else {
+        if (videoEl.playbackRate !== 1.0) videoEl.playbackRate = 1.0;
+        $('syncPill').textContent = '🔄 همگام';
+      }
+    }, 1200);
+
+    videoEl.addEventListener('timeupdate', () => {
+      if (!draggingSeek && videoEl.duration) {
+        $('seekSlider').max = videoEl.duration;
+        $('seekSlider').value = videoEl.currentTime;
+        $('curTimeLabel').textContent = fmtTime(videoEl.currentTime);
+        $('durTimeLabel').textContent = fmtTime(videoEl.duration);
+      }
+    });
+    videoEl.addEventListener('play', () => { $('playPauseBtn').textContent = '⏸'; });
+    videoEl.addEventListener('pause', () => { $('playPauseBtn').textContent = '▶'; });
+    videoEl.addEventListener('waiting', () => socket && loadedSrc && socket.emit('sync:buffer', { isBuffering: true }));
+    videoEl.addEventListener('playing', () => socket && loadedSrc && socket.emit('sync:buffer', { isBuffering: false }));
+
+    function sendSync(isPlaying, pos) {
+      if (!canControl()) return showToast('فقط میزبان مجاز به کنترل پخش است.');
+      socket.emit('sync:state', { isPlaying, positionSec: Math.max(0, pos) });
+    }
+
+    $('playPauseBtn').onclick = () => { if (loadedSrc) sendSync(videoEl.paused, videoEl.currentTime || 0); };
+    $('back10Btn').onclick = () => { if (loadedSrc) sendSync(!videoEl.paused, (videoEl.currentTime || 0) - 10); };
+    $('fwd10Btn').onclick = () => { if (loadedSrc) sendSync(!videoEl.paused, (videoEl.currentTime || 0) + 10); };
+    $('seekSlider').addEventListener('input', () => { draggingSeek = true; $('curTimeLabel').textContent = fmtTime($('seekSlider').value); });
+    $('seekSlider').addEventListener('change', () => { draggingSeek = false; if (loadedSrc) sendSync(!videoEl.paused, parseFloat($('seekSlider').value)); });
+    $('volSlider').addEventListener('input', () => { videoEl.volume = parseFloat($('volSlider').value); });
+    $('fsBtn').onclick = () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else $('videoStage').requestFullscreen().catch(() => {});
+    };
+
+    // --- 6. Room Rendering ---
+    function renderRoom() {
+      if (!currentRoom) return;
+      $('roomCodePill').textContent = `${currentRoom.code} 📋`;
+      $('participantsPill').textContent = `${currentRoom.participants.length} نفر`;
+      const isHost = socket && currentRoom.hostId === socket.id;
+      $('hostOnlyWrap').classList.toggle('hidden', !isHost);
+      $('hostOnlyChk').checked = !!currentRoom.hostOnlyControl;
+
+      if (!loadedSrc && currentRoom.media.mode === 'local') {
+        $('emptyTitle').textContent = `میزبان فایل «${currentRoom.media.title}» رو انتخاب کرده`;
+        $('emptyDesc').textContent = 'همون فایل رو (در صورت MP4/WebM بودن) از دستگاهت انتخاب کن یا برای MKV نسخه نصبی رو نصب کن.';
+      }
+      renderChat();
+      renderPoll();
+      renderQueue();
+    }
+
+    function renderChat() {
+      const box = $('chatMessages');
+      const msgs = (currentRoom && currentRoom.recentMessages) || [];
+      if (msgs.length === 0) {
+        box.innerHTML = '<div style="text-align:center;color:var(--muted);margin-top:40px;font-size:13px;">گپ رو شروع کن یا یه ری‌اکشن بفرست!</div>';
+        return;
+      }
+      box.innerHTML = msgs.map((m) => {
+        const me = socket && m.senderId === socket.id;
+        return `<div class="msg ${me ? 'me' : ''}"><div class="msg-author">${escapeHtml(m.senderName)}</div><div>${escapeHtml(m.text)}</div></div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderPoll() {
+      const box = $('tabPoll');
+      const poll = currentRoom && currentRoom.poll;
+      if (!poll) {
+        box.innerHTML = `
+          <div style="text-align:center;margin:auto;padding:16px;">
+            <div style="font-size:34px;margin-bottom:8px;">📊</div>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">هنوز نظرسنجی ساخته نشده! برای انتخاب فیلم امشب یه نظرسنجی بساز.</p>
+            <button class="btn btn-primary btn-sm" onclick="openPollPrompt()">➕ ساخت نظرسنجی</button>
+          </div>`;
+        return;
+      }
+      const total = poll.options.reduce((a, o) => a + o.voterIds.length, 0);
+      const myId = socket ? socket.id : '';
+      box.innerHTML = `
+        <div style="font-weight:800;font-size:14px;">${escapeHtml(poll.question)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">${total} رأی ${poll.isOpen ? '' : '• بسته شد'}</div>
+        ${poll.options.map((o) => {
+          const pct = total ? Math.round((o.voterIds.length / total) * 100) : 0;
+          const voted = o.voterIds.includes(myId);
+          return `<div class="poll-opt ${voted ? 'voted' : ''}" onclick="votePoll('${o.id}')">
+            <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;">
+              <span>${escapeHtml(o.text)}</span><span>${pct}%</span>
+            </div>
+            <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+        }).join('')}
+        <div style="display:flex;gap:8px;margin-top:auto;padding-top:10px;">
+          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="openPollPrompt()">➕ نظرسنجی جدید</button>
+          ${poll.isOpen && canControl() ? `<button class="btn btn-outline btn-sm" style="color:var(--accent);" onclick="socket.emit('poll:close')">بستن</button>` : ''}
+        </div>`;
+    }
+
+    function renderQueue() {
+      const box = $('tabQueue');
+      const q = (currentRoom && currentRoom.queue) || [];
+      box.innerHTML = q.length === 0
+        ? `<div style="text-align:center;margin:auto;padding:16px;color:var(--muted);font-size:13px;">صف پخش خالیه! لینک قسمت‌های بعدی رو اضافه کن.</div>`
+        : q.map((item, idx) => `
+          <div class="queue-item">
+            <div style="min-width:0;">
+              <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${idx + 1}. ${escapeHtml(item.title)}</div>
+              <div style="font-size:11px;color:var(--muted);">${escapeHtml(item.addedBy)}</div>
+            </div>
+            ${canControl() ? `<button class="btn btn-outline btn-sm" onclick="socket.emit('queue:remove',{id:'${item.id}'})">🗑️</button>` : ''}
+          </div>`).join('');
+      if (canControl()) {
+        box.innerHTML += `<div style="display:flex;gap:8px;margin-top:auto;padding-top:10px;">
+          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="openQueuePrompt()">➕ افزودن لینک</button>
+          ${q.length > 0 ? `<button class="btn btn-primary btn-sm" onclick="socket.emit('queue:play_next')">⏭️ پخش بعدی</button>` : ''}
+        </div>`;
+      }
+    }
+
+    window.votePoll = (optionId) => socket && socket.emit('poll:vote', { optionId });
+    window.openPollPrompt = () => {
+      const question = prompt('سؤال نظرسنجی (مثلاً: امشب چی ببینیم؟)');
+      if (!question) return;
+      const rawOpts = prompt('گزینه‌ها را با ویرگول (,) جدا کن (مثلاً: Interstellar, Dune, Inception)');
+      if (!rawOpts) return;
+      const options = rawOpts.split(/[,،]/).map((s) => s.trim()).filter(Boolean);
+      if (options.length < 2) return showToast('حداقل ۲ گزینه وارد کن!');
+      socket.emit('poll:create', { question, options });
+    };
+    window.openQueuePrompt = () => {
+      const url = prompt('لینک مستقیم ویدیو (http/https):');
+      if (!url) return;
+      const title = prompt('اسم فیلم/قسمت (اختیاری):') || 'لینک مستقیم';
+      socket.emit('queue:add', { url: url.trim(), title });
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // --- 7. UI Event Bindings ---
+    $('nameInput').value = localStorage.getItem('bebineem_name') || '';
+
+    $('codeInput').addEventListener('input', (e) => {
+      const cleaned = extractRoomCode(e.target.value);
+      e.target.value = cleaned;
+    });
+    $('pasteBtn').onclick = async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        $('codeInput').value = extractRoomCode(text);
+      } catch { showToast('دسترسی کلیپ‌بورد توسط مرورگر بسته است.'); }
+    };
+
+    $('createBtn').onclick = async () => {
+      const name = $('nameInput').value.trim();
+      localStorage.setItem('bebineem_name', name);
+      try {
+        const s = await ensureSocket();
+        s.emit('room:create', { name }, (res) => {
+          if (res && res.ok) {
+            currentRoom = res.room;
+            $('homeView').classList.add('hidden');
+            $('roomView').classList.remove('hidden');
+            renderRoom();
+          } else showToast('ساخت اتاق انجام نشد.');
+        });
+      } catch (e) { showToast(e.message); }
+    };
+
+    $('joinBtn').onclick = async () => {
+      const code = extractRoomCode($('codeInput').value);
+      if (code.length !== 6) return showToast('کد اتاق باید دقیقاً ۶ کاراکتر باشد!');
+      const name = $('nameInput').value.trim();
+      localStorage.setItem('bebineem_name', name);
+      try {
+        const s = await ensureSocket();
+        s.emit('room:join', { code, name }, (res) => {
+          if (res && res.ok) {
+            currentRoom = res.room;
+            $('homeView').classList.add('hidden');
+            $('roomView').classList.remove('hidden');
+            renderRoom();
+            syncMediaIfNeeded();
+            applyRemotePlayback(currentRoom.playback);
+            if (currentRoom.subtitle) applySubtitleToVideo(currentRoom.subtitle);
+          } else showToast((res && res.error) || 'اتاق پیدا نشد.');
+        });
+      } catch (e) { showToast(e.message); }
+    };
+
+    $('leaveBtn').onclick = () => {
+      if (socket) socket.emit('room:leave');
+      currentRoom = null;
+      loadedSrc = null;
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      videoEl.classList.add('hidden');
+      $('emptyStage').classList.remove('hidden');
+      $('syncPill').classList.add('hidden');
+      $('roomView').classList.add('hidden');
+      $('homeView').classList.remove('hidden');
+    };
+
+    $('roomCodePill').onclick = () => {
+      if (!currentRoom) return;
+      navigator.clipboard.writeText(currentRoom.code).then(() => showToast('کد ۶ رقمی اتاق کپی شد!'));
+    };
+
+    $('hostOnlyChk').onchange = (e) => socket && socket.emit('room:set_control_mode', { hostOnlyControl: e.target.checked });
+    $('countdownBtn').onclick = () => socket && socket.emit('room:countdown', { seconds: 3 });
+
+    const openLocalPicker = () => $('localVideoInput').click();
+    $('pickLocalBtn').onclick = openLocalPicker;
+    $('emptyPickLocal').onclick = openLocalPicker;
+    $('localVideoInput').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      loadedSrc = URL.createObjectURL(file);
+      videoEl.src = loadedSrc;
+      videoEl.classList.remove('hidden');
+      $('emptyStage').classList.add('hidden');
+      $('syncPill').classList.remove('hidden');
+      if (canControl()) socket.emit('media:set', { mode: 'local', title: file.name });
+    };
+
+    const openUrlModal = () => $('urlModal').classList.remove('hidden');
+    $('directUrlBtn').onclick = openUrlModal;
+    $('emptyPickUrl').onclick = openUrlModal;
+    $('urlCancelBtn').onclick = () => $('urlModal').classList.add('hidden');
+    $('urlSubmitBtn').onclick = () => {
+      const url = $('directUrlInput').value.trim();
+      const title = $('directTitleInput').value.trim() || 'لینک مستقیم';
+      if (!/^https?:\/\/.+/i.test(url)) return showToast('لینک باید با http یا https شروع شود.');
+      socket.emit('media:set', { mode: 'url', url, title });
+      $('urlModal').classList.add('hidden');
+    };
+
+    $('pickSubBtn').onclick = () => $('subtitleFileInput').click();
+    $('subtitleFileInput').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const cleaned = repairPersianSrt(new Uint8Array(buf));
+      socket.emit('subtitle:upload', { fileName: file.name, content: cleaned });
+      showToast(`زیرنویس «${file.name}» مرتب و برای همه ارسال شد!`);
+    };
+
+    $('subMinusBtn').onclick = () => currentRoom?.subtitle && socket.emit('subtitle:offset', { offsetSec: currentRoom.subtitle.offsetSec - 0.5 });
+    $('subPlusBtn').onclick = () => currentRoom?.subtitle && socket.emit('subtitle:offset', { offsetSec: currentRoom.subtitle.offsetSec + 0.5 });
+
+    // Reactions strip
+    ['😂', '😮', '😢', '🔥', '❤️', '👏', '🍿', '🤯'].forEach((em) => {
+      const b = document.createElement('button');
+      b.className = 'react-btn';
+      b.type = 'button';
+      b.textContent = em;
+      b.onclick = () => socket && socket.emit('chat:reaction', { emoji: em });
+      $('reactionsStrip').appendChild(b);
+    });
+
+    // Chat form & typing
+    $('chatInput').addEventListener('input', (e) => {
+      if (!socket) return;
+      if (e.target.value.trim() && !isLocalTyping) {
+        isLocalTyping = true;
+        socket.emit('chat:typing', { isTyping: true });
+      }
+      clearTimeout(localTypingTimer);
+      localTypingTimer = setTimeout(() => {
+        if (isLocalTyping) { isLocalTyping = false; socket.emit('chat:typing', { isTyping: false }); }
+      }, 2000);
+    });
+    $('chatForm').onsubmit = (e) => {
+      e.preventDefault();
+      const text = $('chatInput').value.trim();
+      if (!text || !socket) return;
+      socket.emit('chat:send', { text });
+      $('chatInput').value = '';
+    };
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const t = btn.dataset.tab;
+        $('tabChat').classList.toggle('hidden', t !== 'chat');
+        $('tabPoll').classList.toggle('hidden', t !== 'poll');
+        $('tabQueue').classList.toggle('hidden', t !== 'queue');
+      };
+    });
+
+    // Server modal
+    $('settingsBtn').onclick = () => {
+      $('serverUrlInput').value = serverUrl;
+      $('serverModal').classList.remove('hidden');
+    };
+    $('serverCancelBtn').onclick = () => $('serverModal').classList.add('hidden');
+    $('serverSaveBtn').onclick = () => {
+      const v = $('serverUrlInput').value.trim().replace(/\/+$/, '');
+      if (v) {
+        serverUrl = v;
+        localStorage.setItem('bebineem_server_url', serverUrl);
+        showToast('آدرس سرور ذخیره شد!');
+      }
+      $('serverModal').classList.add('hidden');
+    };
+
+    // Simple FA/EN toggle
+    $('langBtn').onclick = () => {
+      isPersian = !isPersian;
+      document.documentElement.dir = isPersian ? 'rtl' : 'ltr';
+      document.documentElement.lang = isPersian ? 'fa' : 'en';
+      $('langBtn').textContent = isPersian ? '🌐 EN' : '🌐 FA';
+      document.querySelector('[data-i18n="appName"]').textContent = isPersian ? 'ببینیم' : 'Bebineem';
+      document.querySelector('[data-i18n="homeHeadline"]').textContent = isPersian ? 'با دوستات فیلم ببین، مستقیم تو مرورگر' : 'Watch together right in your browser';
+      document.querySelector('[data-i18n="homeSub"]').textContent = isPersian ? 'بدون ثبت‌نام و رمز؛ اتاق بساز، کد ۶ رقمی رو بفرست و با هم ببینین.' : 'No sign-up or password. Create a room, share the 6-char code, and play.';
+      document.querySelector('[data-i18n="createRoom"]').textContent = isPersian ? 'ساخت اتاق جدید با یک کلیک' : 'Create Room in 1 Click';
+      document.querySelector('[data-i18n="joinRoom"]').textContent = isPersian ? 'ورود به اتاق' : 'Join Room';
+    };
+  </script>
+</body>
+</html>

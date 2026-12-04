@@ -1,9 +1,13 @@
-name: Build Bebineem v2 (Android & Windows)
+name: Build & Release Bebineem (Android + Windows + Web)
 
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-android:
@@ -34,10 +38,11 @@ jobs:
           PYEOF
           flutter pub get
           flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk ../../../bebineem-android.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: bebineem-v2-android-apk
-          path: bebineem_src/bebineem/app/build/app/outputs/flutter-apk/app-release.apk
+          name: bebineem-android-apk
+          path: bebineem-android.apk
 
   build-windows:
     runs-on: windows-latest
@@ -55,7 +60,24 @@ jobs:
           flutter create --platforms=windows --org ir.bebineem --project-name bebineem .
           flutter pub get
           flutter build windows --release
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "..\..\..\bebineem-windows-x64.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: bebineem-v2-windows-exe
-          path: bebineem_src/bebineem/app/build/windows/x64/runner/Release/
+          name: bebineem-windows-zip
+          path: bebineem-windows-x64.zip
+
+  publish-release:
+    needs: [build-android, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release_assets
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release_assets/bebineem-android.apk
+            release_assets/bebineem-windows-x64.zip
