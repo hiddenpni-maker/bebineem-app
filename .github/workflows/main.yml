@@ -20,9 +20,9 @@ jobs:
       - name: Unzip & Build Android APK
         run: |
           ZIP_FILE=$(ls *.zip | head -n 1)
-          echo "Using zip: $ZIP_FILE"
           unzip -q "$ZIP_FILE"
           cd bebineem/app
+          sed -i 's/sink\.\(flush\|close\|add\)/sink?.\1/g' lib/core/services/resumable_updater_service.dart
           flutter create --platforms=android --project-name bebineem --org ir.bebineem .
           sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
           flutter pub get
@@ -44,9 +44,9 @@ jobs:
         shell: pwsh
         run: |
           $zip = (Get-ChildItem -Filter "*.zip" | Select-Object -First 1).FullName
-          Write-Host "Using zip: $zip"
           Expand-Archive -Path $zip -DestinationPath . -Force
           Set-Location bebineem/app
+          (Get-Content lib/core/services/resumable_updater_service.dart -Raw) -replace 'sink\.(flush|close|add)', 'sink?.$1' | Set-Content lib/core/services/resumable_updater_service.dart
           flutter create --platforms=windows --project-name bebineem --org ir.bebineem .
           flutter pub get
           flutter build windows --release
