@@ -21,9 +21,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Extract & Prepare Android
+      - name: Extract & Build Android (v8a + v7a + Universal)
         run: |
-          mkdir -p bebineem_src
+          mkdir -p bebineem_src "$GITHUB_WORKSPACE/android-apks"
           unzip -q bebineem-v2.2.zip -d bebineem_src
           cd bebineem_src/bebineem/app
           flutter create --platforms=android --org ir.bebineem --project-name bebineem .
@@ -54,12 +54,20 @@ jobs:
                   shutil.copyfile(icon_src, dst)
           PY
           flutter pub get
+
+          # 1) Split APKs: arm64-v8a & armeabi-v7a
+          flutter build apk --release --split-per-abi
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$GITHUB_WORKSPACE/android-apks/bebineem-android-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "$GITHUB_WORKSPACE/android-apks/bebineem-android-armeabi-v7a.apk"
+
+          # 2) Universal APK (works on all Android CPUs)
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/bebineem-android.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/android-apks/bebineem-android-universal.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/android-apks/bebineem-android.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: bebineem-android
-          path: bebineem-android.apk
+          path: android-apks/*.apk
 
   build-windows:
     runs-on: windows-latest
@@ -96,5 +104,8 @@ jobs:
         with:
           generate_release_notes: true
           files: |
+            artifacts/bebineem-android/bebineem-android-arm64-v8a.apk
+            artifacts/bebineem-android/bebineem-android-armeabi-v7a.apk
+            artifacts/bebineem-android/bebineem-android-universal.apk
             artifacts/bebineem-android/bebineem-android.apk
             artifacts/bebineem-windows/bebineem-windows-x64.zip
