@@ -10,51 +10,121 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+
       - name: Unzip & Build Android APK
         run: |
           ZIP_FILE=$(ls *.zip | head -n 1)
-          unzip -q "$ZIP_FILE"
-          cd bebineem/app
-          sed -i 's/sink\.\(flush\|close\|add\)/sink?.\1/g' lib/core/services/resumable_updater_service.dart
-          sed -i 's/file_picker:.*/file_picker: ^11.0.3/' pubspec.yaml
-          sed -i 's/FilePicker\.platform\.pickFiles/FilePicker.pickFiles/g' lib/features/room/room_screen.dart
-          flutter create --platforms=android --project-name bebineem --org ir.bebineem .
-          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          unzip -o "$ZIP_FILE" -d bebineem_src
+          cd bebineem_src/app
+
+          sed -i 's/file_picker:.*/file_picker: ^13.4.1/' pubspec.yaml
+          sed -i 's/await sink\.flush();/await sink?.flush();/g; s/await sink\.close();/await sink?.close();/g; s/sink\.add(chunk);/sink?.add(chunk);/g' lib/core/services/resumable_updater_service.dart
+
+          python3 - << 'PYEOF'
+          path = "lib/features/room/room_screen.dart"
+          with open(path, "r", encoding="utf-8") as f:
+              code = f.read()
+
+          old1 = """    final result = await FilePicker.platform.pickFiles(
+                type: FileType.custom,
+                allowedExtensions: ['mkv', 'mp4', 'avi', 'mov', 'webm', 'm4v'],
+              );
+              if (result == null || result.files.single.path == null) return;
+
+              final file = result.files.single;"""
+
+          old1 = "\n".join(line[10:] if line.startswith("          ") else line for line in old1.splitlines())
+
+          new1 = """    final file = await FilePicker.pickFile(
+            type: FileType.custom,
+            allowedExtensions: ['mkv', 'mp4', 'avi', 'mov', 'webm', 'm4v'],
+          );
+          if (file == null || file.path == null) return;"""
+
+          old2 = """    final result = await FilePicker.platform.pickFiles(
+            type: FileType.custom,
+            allowedExtensions: ['srt'],
+            withData: true,
+          );
+          if (result == null) return;
+
+          final file = result.files.single;
+          final bytes = file.bytes ??
+              (file.path != null ? await File(file.path!).readAsBytes() : null);
+          if (bytes == null) return;"""
+
+          new2 = """    final file = await FilePicker.pickFile(
+            type: FileType.custom,
+            allowedExtensions: ['srt'],
+          );
+          if (file == null) return;
+
+          final bytes = await file.readAsBytes();
+          if (bytes.isEmpty) return;"""
+
+          # Normalize indentation safely for both blocks
+          import re
+          code = re.sub(
+              r"final result = await FilePicker\.platform\.pickFiles\(\s*type: FileType\.custom,\s*allowedExtensions: \['mkv', 'mp4', 'avi', 'mov', 'webm', 'm4v'\],\s*\);\s*if \(result == null \|\| result\.files\.single\.path == null\) return;\s*final file = result\.files\.single;",
+              "final file = await FilePicker.pickFile(\n      type: FileType.custom,\n      allowedExtensions: ['mkv', 'mp4', 'avi', 'mov', 'webm', 'm4v'],\n    );\n    if (file == null || file.path == null) return;",
+              code,
+          )
+          code = re.sub(
+              r"final result = await FilePicker\.platform\.pickFiles\(\s*type: FileType\.custom,\s*allowedExtensions: \['srt'\],\s*withData: true,\s*\);\s*if \(result == null\) return;\s*final file = result\.files\.single;\s*final bytes = file\.bytes \?\?\s*\(file\.path != null \? await File\(file\.path!\)\.readAsBytes\(\) : null\);\s*if \(bytes == null\) return;",
+              "final file = await FilePicker.pickFile(\n      type: FileType.custom,\n      allowedExtensions: ['srt'],\n    );\n    if (file == null) return;\n\n    final bytes = await file.readAsBytes();\n    if (bytes.isEmpty) return;",
+              code,
+          )
+          assert "FilePicker.platform" not in code, "Patch failed!"
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(code)
+          print("Patched room_screen.dart for file_picker 13.4.1 successfully!")
+          PYEOF
+
+          flutter create --platforms=android --org ir.bebineem --project-name bebineem .
           flutter pub get
           flutter build apk --release
+
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
           name: bebineem-android-apk
-          path: bebineem/app/build/app/outputs/flutter-apk/app-release.apk
+          path: bebineem_src/app/build/app/outputs/flutter-apk/app-release.apk
 
   build-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+
       - name: Unzip & Build Windows EXE
         shell: pwsh
         run: |
-          $zip = (Get-ChildItem -Filter "*.zip" | Select-Object -First 1).FullName
-          Expand-Archive -Path $zip -DestinationPath . -Force
-          Set-Location bebineem/app
-          (Get-Content lib/core/services/resumable_updater_service.dart -Raw) -replace 'sink\.(flush|close|add)', 'sink?.$1' | Set-Content lib/core/services/resumable_updater_service.dart
-          flutter create --platforms=windows --project-name bebineem --org ir.bebineem .
+          $zip = (Get-ChildItem -Filter "*.zip" | Select-Object -First 1).Name
+          Expand-Archive -Path $zip -DestinationPath bebineem_src -Force
+          cd bebineem_src/app
+          $u = "lib/core/services/resumable_updater_service.dart"
+          (Get-Content $u -Raw) -replace 'await sink\.flush\(\);','await sink?.flush();' -replace 'await sink\.close\(\);','await sink?.close();' -replace 'sink\.add\(chunk\);','sink?.add(chunk);' | Set-Content $u -NoNewline
+          flutter create --platforms=windows --org ir.bebineem --project-name bebineem .
           flutter pub get
           flutter build windows --release
-          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ../../bebineem-windows.zip -Force
-      - name: Upload Windows EXE Bundle
+
+      - name: Upload Windows Release
         uses: actions/upload-artifact@v4
         with:
           name: bebineem-windows-exe
-          path: bebineem-windows.zip
+          path: bebineem_src/app/build/windows/x64/runner/Release/
