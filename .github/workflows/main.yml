@@ -26,55 +26,17 @@ jobs:
         run: |
           ZIP_FILE=$(ls *.zip | head -n 1)
           unzip -o "$ZIP_FILE" -d bebineem_src
-          cd bebineem_src/app
+          cd bebineem_src/bebineem/app
 
           sed -i 's/file_picker:.*/file_picker: ^13.4.1/' pubspec.yaml
           sed -i 's/await sink\.flush();/await sink?.flush();/g; s/await sink\.close();/await sink?.close();/g; s/sink\.add(chunk);/sink?.add(chunk);/g' lib/core/services/resumable_updater_service.dart
 
           python3 - << 'PYEOF'
+          import re
           path = "lib/features/room/room_screen.dart"
           with open(path, "r", encoding="utf-8") as f:
               code = f.read()
 
-          old1 = """    final result = await FilePicker.platform.pickFiles(
-                type: FileType.custom,
-                allowedExtensions: ['mkv', 'mp4', 'avi', 'mov', 'webm', 'm4v'],
-              );
-              if (result == null || result.files.single.path == null) return;
-
-              final file = result.files.single;"""
-
-          old1 = "\n".join(line[10:] if line.startswith("          ") else line for line in old1.splitlines())
-
-          new1 = """    final file = await FilePicker.pickFile(
-            type: FileType.custom,
-            allowedExtensions: ['mkv', 'mp4', 'avi', 'mov', 'webm', 'm4v'],
-          );
-          if (file == null || file.path == null) return;"""
-
-          old2 = """    final result = await FilePicker.platform.pickFiles(
-            type: FileType.custom,
-            allowedExtensions: ['srt'],
-            withData: true,
-          );
-          if (result == null) return;
-
-          final file = result.files.single;
-          final bytes = file.bytes ??
-              (file.path != null ? await File(file.path!).readAsBytes() : null);
-          if (bytes == null) return;"""
-
-          new2 = """    final file = await FilePicker.pickFile(
-            type: FileType.custom,
-            allowedExtensions: ['srt'],
-          );
-          if (file == null) return;
-
-          final bytes = await file.readAsBytes();
-          if (bytes.isEmpty) return;"""
-
-          # Normalize indentation safely for both blocks
-          import re
           code = re.sub(
               r"final result = await FilePicker\.platform\.pickFiles\(\s*type: FileType\.custom,\s*allowedExtensions: \['mkv', 'mp4', 'avi', 'mov', 'webm', 'm4v'\],\s*\);\s*if \(result == null \|\| result\.files\.single\.path == null\) return;\s*final file = result\.files\.single;",
               "final file = await FilePicker.pickFile(\n      type: FileType.custom,\n      allowedExtensions: ['mkv', 'mp4', 'avi', 'mov', 'webm', 'm4v'],\n    );\n    if (file == null || file.path == null) return;",
@@ -99,7 +61,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bebineem-android-apk
-          path: bebineem_src/app/build/app/outputs/flutter-apk/app-release.apk
+          path: bebineem_src/bebineem/app/build/app/outputs/flutter-apk/app-release.apk
 
   build-windows:
     runs-on: windows-latest
@@ -116,7 +78,7 @@ jobs:
         run: |
           $zip = (Get-ChildItem -Filter "*.zip" | Select-Object -First 1).Name
           Expand-Archive -Path $zip -DestinationPath bebineem_src -Force
-          cd bebineem_src/app
+          cd bebineem_src/bebineem/app
           $u = "lib/core/services/resumable_updater_service.dart"
           (Get-Content $u -Raw) -replace 'await sink\.flush\(\);','await sink?.flush();' -replace 'await sink\.close\(\);','await sink?.close();' -replace 'sink\.add\(chunk\);','sink?.add(chunk);' | Set-Content $u -NoNewline
           flutter create --platforms=windows --org ir.bebineem --project-name bebineem .
@@ -127,4 +89,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bebineem-windows-exe
-          path: bebineem_src/app/build/windows/x64/runner/Release/
+          path: bebineem_src/bebineem/app/build/windows/x64/runner/Release/
