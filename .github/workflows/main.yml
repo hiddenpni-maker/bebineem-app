@@ -20,7 +20,6 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.29.0'
           channel: 'stable'
       - name: Extract & Prepare Android
         run: |
@@ -44,7 +43,7 @@ jobs:
           with open(manifest, "w", encoding="utf-8") as f:
               f.write(txt)
 
-          icon_src = "../../assets/app_icon.png"
+          icon_src = "../assets/app_icon.png"
           res_dir = "android/app/src/main/res"
           anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
           if os.path.exists(anydpi):
@@ -68,7 +67,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.29.0'
           channel: 'stable'
       - name: Extract & Build Windows
         shell: pwsh
@@ -76,7 +74,7 @@ jobs:
           Expand-Archive -Path bebineem-v2.2.zip -DestinationPath bebineem_src -Force
           Set-Location bebineem_src/bebineem/app
           flutter create --platforms=windows --org ir.bebineem --project-name bebineem .
-          Copy-Item "../../assets/app_icon.ico" -Destination "windows/runner/resources/app_icon.ico" -Force
+          Copy-Item "../assets/app_icon.ico" -Destination "windows/runner/resources/app_icon.ico" -Force
           flutter pub get
           flutter build windows --release
           Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "$env:GITHUB_WORKSPACE/bebineem-windows-x64.zip" -Force
