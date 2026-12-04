@@ -50,10 +50,26 @@ jobs:
           assert "FilePicker.platform" not in code, "Patch failed!"
           with open(path, "w", encoding="utf-8") as f:
               f.write(code)
-          print("Patched room_screen.dart for file_picker 13.4.1 successfully!")
           PYEOF
 
           flutter create --platforms=android --org ir.bebineem --project-name bebineem .
+
+          python3 - << 'PYEOF'
+          p = "android/app/src/main/AndroidManifest.xml"
+          with open(p, "r", encoding="utf-8") as f:
+              m = f.read()
+          if "android.permission.INTERNET" not in m:
+              m = m.replace(
+                  "<application",
+                  '<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application',
+                  1,
+              )
+          if "usesCleartextTraffic" not in m:
+              m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(m)
+          PYEOF
+
           flutter pub get
           flutter build apk --release
 
