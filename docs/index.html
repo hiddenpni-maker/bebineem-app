@@ -264,6 +264,21 @@
     }
     .modal h3 { font-size: 16px; margin-bottom: 10px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  
+    .faq-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    details.faq-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+    details.faq-item summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--text); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary::after { content: '+'; color: var(--primary); font-size: 17px; font-weight: 800; flex-shrink: 0; }
+    details.faq-item[open] summary::after { content: '−'; }
+    details.faq-item p { margin-top: 8px; font-size: 12.5px; color: var(--muted); line-height: 1.75; }
+    .step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    @media (max-width: 680px) { .step-grid { grid-template-columns: 1fr; } }
+    .step-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .step-num { display: inline-block; background: rgba(255,107,43,0.16); color: var(--primary); font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px; margin-bottom: 6px; }
+    .step-box strong { display: block; font-size: 12.5px; margin-bottom: 4px; }
+    .step-box span { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
   </style>
 </head>
 <body>
@@ -348,23 +363,62 @@
 
       <!-- Educational Guide Card -->
       <section class="card guide-card">
-        <h2>📘 <span data-i18n="guideTitle">راهنمای نسخه تحت وب و مقایسه با اپلیکیشن</span></h2>
+        <h2>🍿 <span>ببینیم چیه و به چه دردی می‌خوره؟</span></h2>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:10px;">
+          با <strong>ببینیم</strong> می‌تونی با دوستات، پارتنرت یا خانواده‌ات از هر جای دنیا هم‌زمان فیلم و سریال ببینی؛ هر کس فیلم رو استپ کنه یا بزنه جلو، برای بقیه هم دقیقاً همون ثانیه هماهنگ می‌شه — همراه با چت زنده، ایموجی، نظرسنجی انتخاب فیلم و زیرنویس فارسی خودکار، <strong>کاملاً رایگان و بدون ثبت‌نام</strong>!
+        </p>
+
+        <div class="step-grid">
+          <div class="step-box">
+            <span class="step-num">قدم ۱</span>
+            <strong>اتاق بساز</strong>
+            <span>یه کلیک کن و کد ۶ رقمی اتاق رو بفرست برای دوستات.</span>
+          </div>
+          <div class="step-box">
+            <span class="step-num">قدم ۲</span>
+            <strong>فیلم رو انتخاب کن</strong>
+            <span>فایل روی سیستم خودتون رو باز کنید یا لینک مستقیم بدید.</span>
+          </div>
+          <div class="step-box">
+            <span class="step-num">قدم ۳</span>
+            <strong>با هم ببینید!</strong>
+            <span>پخش دقیقاً سینک می‌شه؛ زیرنویس .srt هم خودکار فارسی می‌شه.</span>
+          </div>
+        </div>
+
         <ul class="guide-list">
           <li class="guide-item">
-            <strong class="ok-tag">✅ چه چیزهایی همین الان توی مرورگر عالی کار می‌کنه؟</strong>
-            پخش هم‌زمان فایل‌های <strong>MP4 و WebM</strong> (فایل محلی یا لینک مستقیم)، تعمیر خودکار زیرنویس فارسی <code>.srt</code> و تنظیم تأخیر زنده، چت، نظرسنجی فیلم، صف پخش و شمارش معکوس ۳-۲-۱ — همگام با دوستات روی اندروید و ویندوز!
+            <strong class="ok-tag">✅ توی همین نسخه تحت وب چی کار می‌تونی بکنی؟</strong>
+            پخش هم‌زمان فایل‌های <strong>MP4 و WebM</strong> (از روی سیستم یا لینک مستقیم)، تعمیر خودکار زیرنویس فارسی <code>.srt</code>، چت و ایموجی، نظرسنجی فیلم و صف پخش — کاملاً هماهنگ با دوستات که روی اپلیکیشن اندروید یا ویندوز هستن!
           </li>
           <li class="guide-item">
-            <strong class="warn-tag">⚠️ محدودیت مرورگرها چیه؟</strong>
-            مرورگرها (کروم، سافاری و اج) به خاطر محدودیت ذاتی وب، فایل‌های <strong>MKV با کدک x265 یا صدای AC3/EAC3</strong> و لینک‌های دانلود بدون اجازه CORS رو پخش نمی‌کنن و امکان استریم مستقیم Wi-Fi هم ندارن.
-          </li>
-          <li class="guide-item">
-            <strong>🚀 راه‌حل برای فیلم‌های MKV و دو زبانه:</strong>
-            برای تماشای هر فیلمی بدون هیچ محدودیتی (MKV، دوبله دو زبانه، زیرنویس داخلی و پخش مستقیم فایل روی Wi-Fi)، کافیه نسخه رایگان دستگاه خودت رو از دکمه بالا دانلود و نصب کنی.
+            <strong class="warn-tag">🎬 فیلمت MKV، دوزبانه یا x265 هست؟</strong>
+            مرورگرها (کروم و سافاری) ذاتاً فایل‌های MKV و صدای AC3 رو پخش نمی‌کنن. برای تماشای <strong>هر فرمتی بدون محدودیت</strong> + پخش مستقیم فایل از گوشی/لپ‌تاپ روی وای‌فای خونه، کافیه نسخه رایگان ویندوز یا اندروید رو از دکمه بالای صفحه دانلود کنی.
           </li>
         </ul>
-        <div class="compare-box">
-          <strong>💡 نکته مهم برای شروع:</strong> بعد از ساخت اتاق، روی کد ۶ رقمی کلیک کن تا کپی بشه و برای دوستات بفرست. حتی اگه لحظه‌ای بری تلگرام، اتاق تا <strong>۲ دقیقه</strong> زنده می‌مونه!
+
+        <h3 style="font-size:14px;margin-top:16px;margin-bottom:6px;">❓ سوالاتی که ممکنه برات پیش بیاد</h3>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>آیا فیلم من روی سرور آپلود می‌شه؟ حریم خصوصی چطوره؟</summary>
+            <p>نه اصلاً! هیچ ویدیویی روی سرور نمی‌ره. سرور فقط مثل یه کنترل از راه دور عمل می‌کنه و می‌گه «الان دقیقه ۱۲:۳۰ هست، Play کن». فایل فیلمت فقط روی دستگاه خودت پخش می‌شه.</p>
+          </details>
+          <details class="faq-item">
+            <summary>چقدر حجم اینترنت مصرف می‌کنه؟</summary>
+            <p>اگر هر دو نفر فایل فیلم رو روی دستگاهتون داشته باشید، مصرف اینترنت تقریباً صفره (در حد چند کیلوبایت برای چت و هماهنگی ثانیه‌ها).</p>
+          </details>
+          <details class="faq-item">
+            <summary>اگه فقط من فایل فیلم رو داشته باشم و دوستم نداشته باشه چی؟</summary>
+            <p>اگه تو یه خونه و روی یک وای‌فای هستید، با اپلیکیشن اندروید یا ویندوز ببینیم می‌تونی دکمه <strong>Wi-Fi</strong> رو بزنی تا فیلم مستقیم از دستگاه خودت برای دوستت پخش بشه. اگه از هم دورید، می‌تونید از «لینک مستقیم دانلود» استفاده کنید.</p>
+          </details>
+          <details class="faq-item">
+            <summary>زیرنویس فارسی‌ام خرچنگ‌قورباغه نشون می‌ده، چیکار کنم؟</summary>
+            <p>هیچی! کافیه فایل <code>.srt</code> رو از دکمه «زیرنویس .srt» انتخاب کنی؛ ببینیم خودش انکودینگ فارسی رو تعمیر می‌کنه و برای کل اتاق می‌فرسته. اگه جلو یا عقب بود هم با دکمه‌های ±0.5s تنظیمش کن.</p>
+          </details>
+          <details class="faq-item">
+            <summary>اگه وسطش برم تلگرام کد رو بفرستم اتاقم می‌پره؟</summary>
+            <p>نه! اتاق تا <strong>۲ دقیقه</strong> برات نگه داشته می‌شه و به محض برگشتن، دوباره خودکار به همون اتاق وصل می‌شی.</p>
+          </details>
         </div>
       </section>
     </div>
@@ -495,6 +549,65 @@
       <div class="modal-actions">
         <button id="serverCancelBtn" class="btn btn-outline btn-sm" type="button">بی‌خیال</button>
         <button id="serverSaveBtn" class="btn btn-primary btn-sm" type="button">ذخیره</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Poll Modal -->
+  <div id="pollModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>📊 ساخت نظرسنجی جدید</h3>
+      <div class="field">
+        <label>سؤال نظرسنجی:</label>
+        <input id="pollQuestionInput" class="input" placeholder="مثلاً: امشب چی ببینیم؟" />
+      </div>
+      <div class="field">
+        <label>گزینه‌ها (هر گزینه در یک خط یا با ویرگول جدا کن):</label>
+        <textarea id="pollOptionsInput" class="input" rows="3" style="resize:vertical;" placeholder="Interstellar&#10;Dune&#10;Inception"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button id="pollCancelBtn" class="btn btn-outline btn-sm" type="button">بی‌خیال</button>
+        <button id="pollSubmitBtn" class="btn btn-primary btn-sm" type="button">ساخت نظرسنجی</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Queue Modal -->
+  <div id="queueModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>🎬 افزودن به صف پخش</h3>
+      <div class="field">
+        <label>لینک مستقیم ویدیو (http/https):</label>
+        <input id="queueUrlInput" class="input" style="direction:ltr;" placeholder="https://example.com/episode2.mp4" />
+      </div>
+      <div class="field">
+        <label>اسم فیلم یا قسمت (اختیاری):</label>
+        <input id="queueTitleInput" class="input" placeholder="مثلاً: قسمت دوم" />
+      </div>
+      <div class="modal-actions">
+        <button id="queueCancelBtn" class="btn btn-outline btn-sm" type="button">بی‌خیال</button>
+        <button id="queueSubmitBtn" class="btn btn-primary btn-sm" type="button">افزودن به صف</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Guide & FAQ Modal -->
+  <div id="guideModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:560px;max-height:85vh;overflow-y:auto;">
+      <h3>🍿 راهنمای سریع ببینیم و سوالات رایج</h3>
+      <p style="font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:12px;">
+        <strong>ببینیم</strong> سینمای آنلاین رایگان برای تماشای هم‌زمان فیلم با دوستاته:
+      </p>
+      <ul class="guide-list">
+        <li class="guide-item"><strong>۱. فایل محلی:</strong> هر دو فایل فیلم رو دارید؟ هر کس فایل خودش رو باز می‌کنه؛ مصرف اینترنت تقریباً صفره و پخش ثانیه‌به‌ثانیه هماهنگ می‌مونه.</li>
+        <li class="guide-item"><strong>۲. لینک مستقیم:</strong> لینک دانلود مستقیم فیلم رو بزنید تا همه هم‌زمان آنلاین ببینید.</li>
+        <li class="guide-item"><strong>۳. زیرنویس فارسی (.srt):</strong> میزبان زیرنویس رو انتخاب می‌کنه، خودکار تعمیر می‌شه و برای همه میاد.</li>
+        <li class="guide-item"><strong>۴. فیلم‌های MKV و پخش Wi-Fi:</strong> برای MKV / x265 / دوبله دوزبانه و پخش مستقیم فایل روی وای‌فای، اپلیکیشن رایگان ویندوز یا اندروید رو از بالای صفحه دانلود کن.</li>
+      </ul>
+      <div class="modal-actions">
+        <button id="guideCloseBtn" class="btn btn-primary btn-sm" type="button">متوجه شدم!</button>
       </div>
     </div>
   </div>
@@ -930,21 +1043,41 @@
       }
     }
 
-    window.votePoll = (optionId) => socket && socket.emit('poll:vote', { optionId });
+    window.votePoll = (optionId) => {
+      if (!socket || !socket.connected) return showToast('اتصال به سرور قطع است!');
+      socket.emit('poll:vote', { optionId });
+    };
     window.openPollPrompt = () => {
-      const question = prompt('سؤال نظرسنجی (مثلاً: امشب چی ببینیم؟)');
-      if (!question) return;
-      const rawOpts = prompt('گزینه‌ها را با ویرگول (,) جدا کن (مثلاً: Interstellar, Dune, Inception)');
-      if (!rawOpts) return;
-      const options = rawOpts.split(/[,،]/).map((s) => s.trim()).filter(Boolean);
-      if (options.length < 2) return showToast('حداقل ۲ گزینه وارد کن!');
+      $('pollQuestionInput').value = '';
+      $('pollOptionsInput').value = '';
+      $('pollModal').classList.remove('hidden');
+      setTimeout(() => $('pollQuestionInput').focus(), 50);
+    };
+    $('pollCancelBtn').onclick = () => $('pollModal').classList.add('hidden');
+    $('pollSubmitBtn').onclick = () => {
+      const question = $('pollQuestionInput').value.trim();
+      const rawOpts = $('pollOptionsInput').value;
+      const options = rawOpts.split(/[\n,،]+/).map((s) => s.trim()).filter(Boolean);
+      if (!question) return showToast('سؤال نظرسنجی رو بنویس!');
+      if (options.length < 2) return showToast('حداقل ۲ گزینه وارد کن (با Enter یا ویرگول جدا کن)!');
+      if (!socket || !socket.connected) return showToast('اتصال به سرور قطع شده!');
       socket.emit('poll:create', { question, options });
+      $('pollModal').classList.add('hidden');
     };
     window.openQueuePrompt = () => {
-      const url = prompt('لینک مستقیم ویدیو (http/https):');
-      if (!url) return;
-      const title = prompt('اسم فیلم/قسمت (اختیاری):') || 'لینک مستقیم';
-      socket.emit('queue:add', { url: url.trim(), title });
+      $('queueUrlInput').value = '';
+      $('queueTitleInput').value = '';
+      $('queueModal').classList.remove('hidden');
+      setTimeout(() => $('queueUrlInput').focus(), 50);
+    };
+    $('queueCancelBtn').onclick = () => $('queueModal').classList.add('hidden');
+    $('queueSubmitBtn').onclick = () => {
+      const url = $('queueUrlInput').value.trim();
+      const title = $('queueTitleInput').value.trim() || 'لینک مستقیم';
+      if (!url) return showToast('لینک ویدیو رو وارد کن!');
+      if (!socket || !socket.connected) return showToast('اتصال به سرور قطع شده!');
+      socket.emit('queue:add', { url, title });
+      $('queueModal').classList.add('hidden');
     };
 
     function escapeHtml(str) {
@@ -1087,7 +1220,8 @@
     $('chatForm').onsubmit = (e) => {
       e.preventDefault();
       const text = $('chatInput').value.trim();
-      if (!text || !socket) return;
+      if (!text) return;
+      if (!socket || !socket.connected) return showToast('اتصال به سرور قطع شده، چند ثانیه صبر کن...');
       socket.emit('chat:send', { text });
       $('chatInput').value = '';
     };
@@ -1103,6 +1237,14 @@
         $('tabQueue').classList.toggle('hidden', t !== 'queue');
       };
     });
+
+    
+    // Guide modal
+    if ($('guideTopBtn')) {
+      $('guideTopBtn').onclick = () => $('guideModal').classList.remove('hidden');
+      $('guideCloseBtn').onclick = () => $('guideModal').classList.add('hidden');
+      $('guideModal').onclick = (e) => { if (e.target === $('guideModal')) $('guideModal').classList.add('hidden'); };
+    }
 
     // Server modal
     $('settingsBtn').onclick = () => {
