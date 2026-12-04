@@ -279,6 +279,12 @@
     .step-box strong { display: block; font-size: 12.5px; margin-bottom: 4px; }
     .step-box span { font-size: 12px; color: var(--muted); line-height: 1.6; }
 
+  
+    .live-pill { position: absolute; top: 12px; right: 12px; z-index: 6; background: rgba(239, 68, 68, 0.92); color: #fff; font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 99px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 16px rgba(239,68,68,0.4); }
+    .btn-danger { background: #dc2626; color: #fff; border: 1px solid #ef4444; }
+    .btn-danger:hover { background: #b91c1c; }
+    .tap-live-overlay { position: absolute; inset: 0; z-index: 7; background: rgba(0,0,0,0.65); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+
   </style>
 </head>
 <body>
@@ -409,7 +415,7 @@
           </details>
           <details class="faq-item">
             <summary>اگه فقط من فایل فیلم رو داشته باشم و دوستم نداشته باشه چی؟</summary>
-            <p>اگه تو یه خونه و روی یک وای‌فای هستید، با اپلیکیشن اندروید یا ویندوز ببینیم می‌تونی دکمه <strong>Wi-Fi</strong> رو بزنی تا فیلم مستقیم از دستگاه خودت برای دوستت پخش بشه. اگه از هم دورید، می‌تونید از «لینک مستقیم دانلود» استفاده کنید.</p>
+            <p><strong>اینجاش باحاله!</strong> توی همین نسخه تحت وب، کسی که فیلم رو دانلود کرده دکمه <strong>«🖥️ پخش زنده پنجره (MKV)»</strong> یا <strong>«📡 پخش زنده فایل»</strong> رو می‌زنه و فیلم با صدا مستقیم (P2P، بدون آپلود روی سرور!) برای دوستش توی هر شهری پخش می‌شه. روی وای‌فای خونه هم اپلیکیشن اندروید/ویندوز حالت اختصاصی Wi-Fi داره.</p>
           </details>
           <details class="faq-item">
             <summary>زیرنویس فارسی‌ام خرچنگ‌قورباغه نشون می‌ده، چیکار کنم؟</summary>
@@ -441,6 +447,9 @@
           <button id="pickLocalBtn" class="btn btn-outline btn-sm" type="button">📂 فایل MP4/WebM</button>
           <button id="directUrlBtn" class="btn btn-outline btn-sm" type="button">🔗 لینک مستقیم</button>
           <button id="pickSubBtn" class="btn btn-outline btn-sm" type="button">💬 زیرنویس .srt</button>
+          <button id="shareScreenBtn" class="btn btn-primary btn-sm" type="button" title="اشتراک پنجره پلیر با صدا (حتی MKV) مستقیم برای اتاق">🖥️ پخش زنده پنجره (MKV)</button>
+          <button id="shareFileP2pBtn" class="btn btn-outline btn-sm" type="button" title="پخش زنده فایل MP4/WebM انتخاب‌شده برای کل اتاق">📡 پخش زنده فایل</button>
+          <button id="stopLiveBtn" class="btn btn-danger btn-sm hidden" type="button">⏹️ توقف پخش زنده</button>
           <button id="countdownBtn" class="btn btn-outline btn-sm" type="button">⏱️ ۳-۲-۱</button>
         </div>
       </div>
@@ -459,9 +468,16 @@
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <button id="emptyPickLocal" class="btn btn-primary" type="button">📂 انتخاب فایل MP4/WebM</button>
             <button id="emptyPickUrl" class="btn btn-outline" type="button">🔗 لینک مستقیم</button>
+            <button id="emptyShareScreen" class="btn btn-outline" type="button" style="border-color:var(--primary);color:var(--primary);">🖥️ پخش زنده پنجره پلیر (MKV با صدا)</button>
           </div>
         </div>
         <div class="sync-pill hidden" id="syncPill">🔄 همگام</div>
+        <div class="live-pill hidden" id="liveBadge">🔴 پخش زنده P2P</div>
+        <div class="tap-live-overlay hidden" id="tapLiveOverlay">
+          <div style="font-size:38px;">🔊</div>
+          <div style="font-weight:800;font-size:14px;">پخش زنده آماده است!</div>
+          <button id="tapLivePlayBtn" class="btn btn-primary" type="button">▶️ تماشا با صدا</button>
+        </div>
         <div class="countdown-overlay hidden" id="countdownOverlay">
           <div class="countdown-circle" id="countdownNum">3</div>
         </div>
@@ -804,9 +820,18 @@
         socket.on('room:updated', (room) => {
           currentRoom = room;
           renderRoom();
-          syncMediaIfNeeded();
-          applyRemotePlayback(room.playback);
+          syncLiveBroadcastState(room);
+          if (!room.liveBroadcast && !isBroadcastingLive) {
+            syncMediaIfNeeded();
+            applyRemotePlayback(room.playback);
+          }
           if (room.subtitle) applySubtitleToVideo(room.subtitle);
+        });
+        socket.on('rtc:viewer_join', (evt) => {
+          if (evt && evt.viewerId) createHostPeerForViewer(evt.viewerId);
+        });
+        socket.on('rtc:signal', (evt) => {
+          if (evt && evt.from) handleIncomingRtcSignal(evt.from, evt.data);
         });
         socket.on('sync:update', (data) => {
           if (currentRoom && data.playback) {
@@ -1083,6 +1108,221 @@
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
+
+
+    // --- 6.5 WebRTC P2P Direct Streaming (Rasht <-> Shiraz, zero server video load) ---
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' },
+      ],
+    };
+    let localBroadcastStream = null;
+    let isBroadcastingLive = false;
+    const hostPeers = new Map(); // viewerId -> RTCPeerConnection
+    let viewerPeer = null;
+    let watchingHostId = null;
+
+    function cleanupViewerPeer(clearVideo = true) {
+      if (viewerPeer) {
+        try { viewerPeer.close(); } catch (_) {}
+        viewerPeer = null;
+      }
+      watchingHostId = null;
+      if (clearVideo && videoEl.srcObject && !isBroadcastingLive) {
+        videoEl.srcObject = null;
+      }
+      if (!isBroadcastingLive) {
+        $('liveBadge').classList.add('hidden');
+        $('tapLiveOverlay').classList.add('hidden');
+      }
+    }
+
+    function stopLocalBroadcast(notifyServer = true) {
+      hostPeers.forEach((pc) => { try { pc.close(); } catch (_) {} });
+      hostPeers.clear();
+      if (localBroadcastStream) {
+        localBroadcastStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+        localBroadcastStream = null;
+      }
+      isBroadcastingLive = false;
+      $('stopLiveBtn').classList.add('hidden');
+      $('liveBadge').classList.add('hidden');
+      if (videoEl.srcObject) videoEl.srcObject = null;
+      if (notifyServer && socket && socket.connected) {
+        socket.emit('rtc:stop_broadcast');
+      }
+    }
+
+    async function startBroadcastWithStream(stream, title) {
+      if (!socket || !socket.connected || !currentRoom) {
+        stream.getTracks().forEach((t) => t.stop());
+        return showToast('اول وارد یک اتاق شو!');
+      }
+      stopLocalBroadcast(false);
+      cleanupViewerPeer(true);
+      localBroadcastStream = stream;
+      isBroadcastingLive = true;
+
+      // Preview locally if screen share (muted locally so no echo)
+      if (!videoEl.src) {
+        videoEl.srcObject = stream;
+        videoEl.muted = true;
+        videoEl.classList.remove('hidden');
+        $('emptyStage').classList.add('hidden');
+        videoEl.play().catch(() => {});
+      }
+
+      $('stopLiveBtn').classList.remove('hidden');
+      $('liveBadge').textContent = '🔴 در حال پخش زنده P2P برای اتاق';
+      $('liveBadge').classList.remove('hidden');
+
+      const vTrack = stream.getVideoTracks()[0];
+      if (vTrack) {
+        vTrack.onended = () => {
+          stopLocalBroadcast(true);
+          showToast('پخش زنده متوقف شد.');
+        };
+      }
+
+      socket.emit('rtc:start_broadcast', { title });
+      showToast('📡 پخش زنده P2P شروع شد! دوستات خودکار وصل می‌شن.');
+    }
+
+    async function handleShareScreen() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        return showToast('این مرورگر (معمولاً موبایل) از اشتراک صفحه پشتیبانی نمی‌کنه؛ از لپ‌تاپ/ویندوز یا دکمه پخش زنده فایل استفاده کن.');
+      }
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 30, max: 60 } },
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        if (stream.getAudioTracks().length === 0) {
+          showToast('⚠️ نکته: برای ارسال صدا، موقع انتخاب پنجره یا تب، تیک «Share audio» رو بزن!');
+        }
+        await startBroadcastWithStream(stream, 'پخش زنده پنجره پلیر');
+      } catch (err) {
+        if (err && err.name !== 'NotAllowedError') {
+          showToast('خطا در اشتراک صفحه: ' + err.message);
+        }
+      }
+    }
+
+    async function handleShareFileP2p() {
+      if (!videoEl.src) {
+        return showToast('اول با دکمه «فایل MP4/WebM» فیلم رو انتخاب کن، بعد پخش زنده رو بزن!');
+      }
+      const cap = videoEl.captureStream || videoEl.mozCaptureStream;
+      if (!cap) {
+        return showToast('این مرورگر از پخش مستقیم فایل پشتیبانی نمی‌کنه؛ از کروم یا اج استفاده کن.');
+      }
+      try {
+        const stream = cap.call(videoEl);
+        if (videoEl.paused) await videoEl.play().catch(() => {});
+        await startBroadcastWithStream(stream, (currentRoom && currentRoom.media && currentRoom.media.title) || 'پخش زنده فایل');
+      } catch (err) {
+        showToast('خطا در شروع پخش زنده فایل: ' + err.message);
+      }
+    }
+
+    async function createHostPeerForViewer(viewerId) {
+      if (!isBroadcastingLive || !localBroadcastStream || !socket) return;
+      if (hostPeers.has(viewerId)) {
+        try { hostPeers.get(viewerId).close(); } catch (_) {}
+      }
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      hostPeers.set(viewerId, pc);
+      localBroadcastStream.getTracks().forEach((track) => pc.addTrack(track, localBroadcastStream));
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate && socket) {
+          socket.emit('rtc:signal', { to: viewerId, data: { type: 'candidate', candidate: e.candidate } });
+        }
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          hostPeers.delete(viewerId);
+        }
+      };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      socket.emit('rtc:signal', { to: viewerId, data: { type: 'offer', sdp: pc.localDescription } });
+    }
+
+    async function handleIncomingRtcSignal(fromId, data) {
+      if (!data || !socket) return;
+      if (data.type === 'offer') {
+        cleanupViewerPeer(false);
+        watchingHostId = fromId;
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        viewerPeer = pc;
+
+        pc.onicecandidate = (e) => {
+          if (e.candidate && socket) {
+            socket.emit('rtc:signal', { to: fromId, data: { type: 'candidate', candidate: e.candidate } });
+          }
+        };
+        pc.ontrack = (e) => {
+          const remoteStream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+          videoEl.src = '';
+          videoEl.srcObject = remoteStream;
+          videoEl.muted = false;
+          videoEl.classList.remove('hidden');
+          $('emptyStage').classList.add('hidden');
+          const hostName = (currentRoom && currentRoom.liveBroadcast && currentRoom.liveBroadcast.hostName) || 'میزبان';
+          $('liveBadge').textContent = `🔴 پخش زنده از ${hostName}`;
+          $('liveBadge').classList.remove('hidden');
+          videoEl.play().then(() => {
+            $('tapLiveOverlay').classList.add('hidden');
+          }).catch(() => {
+            $('tapLiveOverlay').classList.remove('hidden');
+          });
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit('rtc:signal', { to: fromId, data: { type: 'answer', sdp: pc.localDescription } });
+      } else if (data.type === 'answer') {
+        const pc = hostPeers.get(fromId);
+        if (pc) await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      } else if (data.type === 'candidate' && data.candidate) {
+        const pc = hostPeers.get(fromId) || viewerPeer;
+        if (pc) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (_) {}
+        }
+      }
+    }
+
+    function syncLiveBroadcastState(room) {
+      const lb = room && room.liveBroadcast;
+      if (!lb) {
+        if (!isBroadcastingLive) cleanupViewerPeer(true);
+        return;
+      }
+      if (socket && lb.hostId === socket.id) return; // I am the broadcaster
+      if (watchingHostId !== lb.hostId && socket && socket.connected) {
+        watchingHostId = lb.hostId;
+        $('liveBadge').textContent = `🔄 در حال اتصال به پخش زنده ${lb.hostName}...`;
+        $('liveBadge').classList.remove('hidden');
+        socket.emit('rtc:viewer_join', { hostId: lb.hostId });
+      }
+    }
+
+    $('shareScreenBtn').onclick = handleShareScreen;
+    $('emptyShareScreen').onclick = handleShareScreen;
+    $('shareFileP2pBtn').onclick = handleShareFileP2p;
+    $('stopLiveBtn').onclick = () => {
+      stopLocalBroadcast(true);
+      showToast('پخش زنده متوقف شد.');
+    };
+    $('tapLivePlayBtn').onclick = () => {
+      videoEl.muted = false;
+      videoEl.play().then(() => $('tapLiveOverlay').classList.add('hidden')).catch(() => {});
+    };
 
     // --- 7. UI Event Bindings ---
     $('nameInput').value = localStorage.getItem('bebineem_name') || '';
