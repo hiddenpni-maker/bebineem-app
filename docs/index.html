@@ -302,7 +302,7 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.3.3</span>
+      <span class="badge">Web v2.3.4</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
@@ -1110,15 +1110,42 @@
     }
 
 
-    // --- 6.5 WebRTC P2P Direct Streaming (Rasht <-> Shiraz, zero server video load) ---
-    const RTC_CONFIG = {
+    // --- 6.5 WebRTC Live Streaming (Direct P2P + TURN Relay via /ice-config) ---
+    const DEFAULT_RTC_CONFIG = {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
         { urls: 'stun:stun2.l.google.com:19302' },
         { urls: 'stun:stun.cloudflare.com:3478' },
+        { urls: 'stun:stun.expressturn.com:3478' },
       ],
+      iceTransportPolicy: 'all',
     };
+    let cachedRtcConfig = null;
+    let cachedRtcExpiresAt = 0;
+
+    async function getRtcConfig() {
+      const now = Date.now();
+      if (cachedRtcConfig && cachedRtcExpiresAt > now) return cachedRtcConfig;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4000);
+        const res = await fetch(`${serverUrl}/ice-config`, { signal: ctrl.signal, cache: 'no-store' });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+            cachedRtcConfig = {
+              iceServers: data.iceServers,
+              iceTransportPolicy: data.iceTransportPolicy || 'all',
+            };
+            cachedRtcExpiresAt = now + 5 * 60 * 1000;
+            return cachedRtcConfig;
+          }
+        }
+      } catch (_) {}
+      return DEFAULT_RTC_CONFIG;
+    }
     let localBroadcastStream = null;
     let isBroadcastingLive = false;
     const hostPeers = new Map(); // viewerId -> { pc, pendingCandidates }
@@ -1200,6 +1227,7 @@
         };
       }
 
+      getRtcConfig().catch(() => {});
       socket.emit('rtc:start_broadcast', { title });
       showToast('📡 پخش زنده P2P شروع شد! دوستات خودکار وصل می‌شن.');
     }
@@ -1246,7 +1274,8 @@
       if (hostPeers.has(viewerId)) {
         try { hostPeers.get(viewerId).pc.close(); } catch (_) {}
       }
-      const pc = new RTCPeerConnection(RTC_CONFIG);
+      const rtcConfig = await getRtcConfig();
+      const pc = new RTCPeerConnection(rtcConfig);
       const entry = { pc, pendingCandidates: [] };
       hostPeers.set(viewerId, entry);
       localBroadcastStream.getTracks().forEach((track) => pc.addTrack(track, localBroadcastStream));
@@ -1272,7 +1301,8 @@
       if (data.type === 'offer') {
         cleanupViewerPeer(false);
         watchingHostId = fromId;
-        const pc = new RTCPeerConnection(RTC_CONFIG);
+        const rtcConfig = await getRtcConfig();
+      const pc = new RTCPeerConnection(rtcConfig);
         viewerPeer = pc;
         viewerPendingCandidates = [];
         const remoteStream = new MediaStream();
@@ -1290,8 +1320,8 @@
           } else if (st === 'connected' || st === 'completed') {
             $('liveBadge').textContent = `🔴 پخش زنده از ${hostName}`;
           } else if (st === 'failed' || st === 'disconnected') {
-            $('liveBadge').textContent = '⚠️ اتصال P2P قطع شد (فیلترشکن را چک کن)';
-            showToast('⚠️ اتصال مستقیم P2P برقرار نشد؛ فیلترشکن یکی از دستگاه‌ها را موقت خاموش کن و دوباره امتحان کن.');
+            $('liveBadge').textContent = '⚠️ اتصال پخش زنده قطع شد (یک بار رفرش کن)';
+            showToast('⚠️ اتصال پخش زنده برقرار نشد؛ یک بار صفحه را رفرش کن و دوباره امتحان کن.');
           }
         };
         pc.ontrack = (e) => {
