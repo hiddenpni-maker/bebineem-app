@@ -1,57 +1,53 @@
 <div align="center">
 
+<img src="docs/app_icon.png" alt="Bebineem Logo" width="110" />
+
 # 🦊 ببینیم | Bebineem
 
-**تماشای هم‌زمان فیلم و سریال با دوستان — بدون لگ، بدون ثبت‌نام و بدون دردسر زیرنویس فارسی**  
-**Synchronized Watch-Party App for Android, Windows & Web — Zero Signup, Native MKV/x265 & Auto-Fixed Persian Subtitles**
+**با دوستات از هر جای دنیا هم‌زمان فیلم و سریال ببین — رایگان و بدون ثبت‌نام!**  
+*Watch movies & series together in real-time sync with friends anywhere — free, no account needed.*
 
-[![Web App](https://img.shields.io/badge/🌐_Web_App-Live_Now-FF6B2B?style=for-the-badge)](https://hiddenpni-maker.github.io/bebineem-app/)
-[![Download Android](https://img.shields.io/badge/📱_Android-Download_APK-22C55E?style=for-the-badge)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android.apk)
-[![Download Windows](https://img.shields.io/badge/💻_Windows-Download_EXE-0078D6?style=for-the-badge)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-windows-x64.zip)
+[![Open Web App](https://img.shields.io/badge/🌐_نسخه_تحت_وب_(بدون_نصب)-FF6B2B?style=for-the-badge)](https://hiddenpni-maker.github.io/bebineem-app/)
+[![Android arm64-v8a](https://img.shields.io/badge/📱_اندروید_(گوشی‌های_جدید_v8a)-22C55E?style=for-the-badge)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-arm64-v8a.apk)
+[![Windows x64](https://img.shields.io/badge/💻_ویندوز_(x64)-3B82F6?style=for-the-badge)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-windows-x64.zip)
 
 </div>
 
 ---
 
-## 🇮🇷 معرفی فارسی (Persian)
+## 🇮🇷 راهنمای ساده فارسی
 
-**ببینیم (Bebineem)** یک اپلیکیشن رایگان و سبک برای تماشای هم‌زمان فیلم و سریال با دوستان و خانواده روی **اندروید، ویندوز و مرورگر (وب)** است. بدون نیاز به ثبت‌نام یا ایمیل، با یک کلیک اتاق بسازید، کد ۶ رقمی را بفرستید و هم‌زمان فیلم ببینید.
+### 🍿 ببینیم چیه و به چه دردی می‌خوره؟
+با **ببینیم** می‌تونی با دوستت، پارتنرت یا خانواده‌ات (حتی از دو شهر مختلف!) هم‌زمان فیلم ببینی. یکی فیلم رو استپ کنه یا بزنه جلو، برای بقیه هم دقیقاً همون ثانیه هماهنگ می‌شه — همراه با **چت زنده، ایموجی، نظرسنجی انتخاب فیلم، صف پخش و زیرنویس فارسی خودکار**.
 
-### ✨ امکانات کلیدی
-- **پخش بومی MKV / x265 / صدای AC3 و دوبله دو زبانه:** در نسخه‌های نصبی اندروید و ویندوز با موتور قدرتمند `libmpv` (`media_kit`) بدون نیاز به تبدیل فرمت.
-- **۳ روش هوشمند برای پخش فیلم:**
-  1. **فایل محلی (بدون مصرف اینترنت):** هر دو نفر فایل فیلم را روی دستگاه خود انتخاب می‌کنند و فقط زمان پخش همگام می‌شود.
-  2. **اشتراک مستقیم روی Wi-Fi / شبکه محلی:** اگر فقط یک نفر فایل را دارد، روی یک Wi-Fi مشترک فیلم مستقیم از دستگاه میزبان به بقیه استریم می‌شود (صفر فشار به سرور).
-  3. **لینک مستقیم (Direct URL):** برای دوستان راه دور روی اینترنت‌های مختلف، لینک دانلود مستقیم فیلم را قرار دهید تا همه هم‌زمان ببینند.
-- **تعمیر خودکار زیرنویس فارسی (`.srt`):** تشخیص خودکار انکودینگ (`Windows-1256` / `UTF-8` / `UTF-16`)، تبدیل حروف عربی به فارسی، اصلاح جهت راست‌به‌چپ (RTL)، تنظیم تأخیر زنده (`±0.5s`) و تغییر اندازه فونت.
-- **همگام‌سازی نرم بدون پرش:** اختلاف‌های کوچک با تغییر نامحسوس سرعت (`0.95x` / `1.05x`) اصلاح می‌شوند و در صورت بافر شدن اینترنت هر عضو، فیلم برای همه خودکار متوقف و دوباره پخش می‌شود.
-- **امکانات اجتماعی اتاق:** گپ زنده با نمایش «در حال نوشتن...»، ۸ ری‌اکشن شناور روی ویدیو، **نظرسنجی زنده برای انتخاب فیلم**، **صف پخش سریال (Queue)**، **شمارش معکوس هماهنگ ۳-۲-۱** و حالت کنترل «فقط میزبان».
-- **کاملاً دوزبانه (فارسی / انگلیسی)** با تغییر لحظه‌ای جهت صفحه (`RTL / LTR`).
+### ⚡ چطور کار می‌کنه؟ (در ۳ قدم)
+1. **اتاق بساز:** یک کلیک کن و کد ۶ رقمی (یا لینک مستقیم اتاق) رو برای دوستت بفرست.
+2. **فیلم رو انتخاب کن** (هر روشی که راحت‌تری):
+   - **هر دو فایل فیلم رو دارید:** هر کس فایل خودش رو باز می‌کنه (کیفیت اصلی، مصرف اینترنت تقریباً صفر!).
+   - **فقط یک نفر فیلم رو داره (از دو شهر مختلف):** توی نسخه تحت وب دکمه **«🖥️ پخش زنده پنجره (MKV)»** یا **«📡 پخش زنده فایل»** رو بزن تا تصویر و صدا مستقیم از سیستم تو برای دوستت پخش بشه!
+   - **فقط یک نفر فیلم رو داره (روی یک وای‌فای):** توی اپ اندروید یا ویندوز دکمه **Wi-Fi** رو بزن تا مستقیم از دستگاه خودت پخش بشه.
+   - **لینک مستقیم:** لینک دانلود فیلم رو بذار تا همه هم‌زمان آنلاین ببینید.
+3. **Play بزن و لذت ببر!** (با زیرنویس فارسی بدون خرچنگ‌قورباغه و دکمه شمارش معکوس ۳-۲-۱)
 
-### 📥 دانلود و استفاده
-| پلتفرم | لینک مستقیم | توضیحات |
-| :--- | :--- | :--- |
-| 🌐 **نسخه تحت وب** | [ورود به نسخه وب](https://hiddenpni-maker.github.io/bebineem-app/) | مناسب آیفون، مک و مرورگر (پشتیبانی از MP4/WebM و زیرنویس فارسی) |
-| 📱 **اندروید (APK)** | [دانلود مستقیم APK](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android.apk) | پخش کامل MKV/x265، دوبله دو زبانه، تمام‌صفحه افقی و اشتراک Wi-Fi |
-| 💻 **ویندوز (EXE)** | [دانلود مستقیم ZIP](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-windows-x64.zip) | پخش کامل MKV/x265، کلیدهای میانبر (`Space`, `←/→`, `F`, `M`) و اشتراک Wi-Fi |
+### 📥 کدوم نسخه رو دانلود کنم؟
+| دستگاه | لینک دانلود | توضیح ساده |
+|---|---|---|
+| 🌐 **همه دستگاه‌ها (وب)** | [باز کردن نسخه تحت وب](https://hiddenpni-maker.github.io/bebineem-app/) | بدون نیاز به نصب + پخش زنده پنجره پلیر (رشت تا شیراز!) |
+| 📱 **اندروید جدید (پیشنهادی)** | [دانلود نسخه `arm64-v8a`](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-arm64-v8a.apk) | کم‌حجم و سریع — مناسب ۹۵٪ گوشی‌های اندروید |
+| 📱 **اندروید قدیمی‌تر** | [دانلود نسخه `armeabi-v7a`](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-armeabi-v7a.apk) | کم‌حجم — مخصوص گوشی‌های ۳۲ بیتی قدیمی |
+| 📱 **اندروید جامع** | [دانلود نسخه `Universal`](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-universal.apk) | روی همه گوشی‌ها نصب می‌شه (اگر نمی‌دونی گوشیت کدومه) |
+| 💻 **ویندوز (۶۴ بیتی)** | [دانلود نسخه ویندوز `ZIP`](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-windows-x64.zip) | استخراج کن و `bebineem.exe` رو اجرا کن (پخش MKV، x265 و دوبله) |
+
+### ❓ ۳ سوال مهم
+- **فیلم من روی سرور آپلود می‌شه؟** نه اصلاً! هیچ ویدیویی روی سرور ذخیره نمی‌شه؛ همه‌چیز یا روی دستگاه خودته یا مستقیم (P2P) بین خودتون ردوبدل می‌شه.
+- **زیرنویس فارسی‌ام به‌هم‌ریخته‌ست؟** کافیه فایل `.srt` رو انتخاب کنی؛ ببینیم خودش خودکار تعمیرش می‌کنه و برای همه می‌فرسته.
+- **وسطش رفرش کنم یا فیلترشکن عوض کنم از اتاق می‌افتم بیرون؟** نه! خودکار برمی‌گردی به همون اتاق تا وقتی خودت دکمه خروج رو بزنی.
 
 ---
 
 ## 🇬🇧 English Overview
 
-**Bebineem** is a free, lightweight synchronized watch-party application for **Android, Windows, and Web**. Create a room in one click with no sign-up or password, share the 6-character code, and watch movies together in sync.
+**Bebineem** is a free, zero-signup watch-party app for **Web, Android, and Windows**. Create a room in one click, share the 6-character code, and watch together in exact sync with auto-fixed Persian subtitles, live chat, reactions, movie polls, and up-next queue.
 
-### ✨ Highlights
-- **Native MKV / x265 / AC3 / Dual-Audio Playback** on Android & Windows powered by `media_kit` (`libmpv`), with built-in audio track and embedded subtitle switching.
-- **3 Flexible Watch Modes:**
-  1. **Local File Sync (Zero Bandwidth):** Each viewer opens their local copy; only playback timestamps stay synced.
-  2. **Zero-Server Wi-Fi / LAN Direct Streaming:** Host streams a local MKV/MP4 directly over local HTTP Range requests to friends on the same Wi-Fi without touching the sync server.
-  3. **Direct HTTP/HTTPS URL Streaming:** Paste a direct video link for friends on different networks.
-- **Auto-Fixed Persian & International Subtitles (`.srt`):** Automatically repairs `Windows-1256` / `UTF-16` encoding, fixes RTL punctuation, syncs live delay (`±0.5s`), and lets each user customize font size.
-- **Smooth Drift Correction:** Gently adjusts playback speed (`0.95x` / `1.05x`) for small drift and auto-pauses/resumes when any member buffers.
-- **Interactive Watch-Party Hub:** Real-time chat with typing indicators, floating reactions, **live movie voting polls**, **up-next episode queue**, **3-2-1 cinema countdown**, and host-only control toggle.
-
-### 📥 Downloads & Live Web App
-- **Web App (iOS / macOS / Desktop Browsers):** [https://hiddenpni-maker.github.io/bebineem-app/](https://hiddenpni-maker.github.io/bebineem-app/)
-- **Android APK:** [Latest Release APK](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android.apk)
-- **Windows x64:** [Latest Release ZIP](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-windows-x64.zip)
+- **Watch Together Anywhere**: Sync local MKV/MP4 files (zero video bandwidth), stream directly over local Wi-Fi (Android/Windows), paste a direct URL, or broadcast any movie/player window directly P2P in the Web app.
+- **Downloads**: [Open Web App](https://hiddenpni-maker.github.io/bebineem-app/) · [Android `arm64-v8a`](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-arm64-v8a.apk) · [Android `armeabi-v7a`](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-armeabi-v7a.apk) · [Android `Universal`](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-universal.apk) · [Windows `x64`](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-windows-x64.zip)
