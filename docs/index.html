@@ -302,7 +302,7 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.4.0</span>
+      <span class="badge">Web v2.5.0</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
@@ -438,11 +438,14 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button id="leaveBtn" class="btn btn-outline btn-sm" type="button">← خروج</button>
           <span class="code-pill" id="roomCodePill" title="کلیک برای کپی">------ 📋</span>
-          <span class="badge" id="participantsPill">1 نفر</span>
+          <button id="participantsPill" class="badge" type="button" style="cursor:pointer;border:1px solid var(--border);" title="مشاهده اعضای اتاق">1 نفر 👥</button>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <label id="hostOnlyWrap" class="btn btn-outline btn-sm hidden" style="cursor:pointer;">
             <input type="checkbox" id="hostOnlyChk" /> فقط میزبان
+          </label>
+          <label id="requireApprovalWrap" class="btn btn-outline btn-sm hidden" style="cursor:pointer;" title="کاربران جدید فقط با اجازه شما وارد اتاق شوند">
+            <input type="checkbox" id="requireApprovalChk" /> 🔒 تأیید ورود
           </label>
           <button id="pickLocalBtn" class="btn btn-outline btn-sm" type="button">📂 انتخاب فیلم</button>
           <button id="directUrlBtn" class="btn btn-outline btn-sm" type="button">🔗 لینک مستقیم</button>
@@ -453,6 +456,9 @@
           <button id="countdownBtn" class="btn btn-outline btn-sm" type="button">⏱️ ۳-۲-۱</button>
         </div>
       </div>
+
+      <!-- Host Pending Join Requests Bar -->
+      <div id="pendingRequestsBar" class="hidden" style="background:rgba(255,90,31,0.12);border:1px solid rgba(255,90,31,0.45);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;"></div>
 
       <!-- Hidden File Inputs -->
       <input id="localVideoInput" type="file" accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.m4v" class="hidden" />
@@ -625,6 +631,29 @@
       <div class="modal-actions">
         <button id="guideCloseBtn" class="btn btn-primary btn-sm" type="button">متوجه شدم!</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Waiting For Host Approval Modal -->
+  <div id="waitingApprovalModal" class="modal-backdrop hidden">
+    <div class="modal" style="text-align:center;">
+      <div style="font-size:38px;margin-bottom:8px;">⏳</div>
+      <h3 style="margin-bottom:8px;">در انتظار اجازه میزبان...</h3>
+      <p id="waitingApprovalText" style="color:var(--muted);font-size:14px;margin-bottom:16px;">درخواست ورود شما به اتاق ارسال شد. به محض اینکه میزبان تأیید کنه وارد می‌شی!</p>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="cancelWaitBtn" class="btn btn-outline btn-sm" type="button">انصراف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Participants Modal -->
+  <div id="participantsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">👥 اعضای داخل اتاق</h3>
+        <button id="closeParticipantsBtn" class="btn btn-outline btn-sm" type="button">بستن</button>
+      </div>
+      <div id="participantsList" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;"></div>
     </div>
   </div>
 
@@ -842,6 +871,27 @@
         socket.on('relay:stopped', () => {
           if (!isBroadcastingLive) resetRelayViewer(true);
         });
+        socket.on('room:closed', (evt) => {
+          const msg = (evt && evt.reason) || 'اتاق توسط میزبان بسته شد.';
+          forceExitToHome(msg);
+        });
+        socket.on('room:join_request', (req) => {
+          if (req && req.name) {
+            showToast(`🔔 «${req.name}» درخواست ورود به اتاق داد!`);
+          }
+        });
+        socket.on('room:join_approved', (evt) => {
+          $('waitingApprovalModal').classList.add('hidden');
+          if (evt && evt.room) {
+            enterRoom(evt.room);
+            showToast('✅ میزبان اجازه ورود داد! خوش اومدی.');
+          }
+        });
+        socket.on('room:join_rejected', (evt) => {
+          $('waitingApprovalModal').classList.add('hidden');
+          clearActiveRoom();
+          showToast((evt && evt.message) || 'میزبان اجازه ورود نداد.');
+        });
         socket.on('sync:update', (data) => {
           if (currentRoom && data.playback) {
             currentRoom.playback = data.playback;
@@ -995,10 +1045,46 @@
     function renderRoom() {
       if (!currentRoom) return;
       $('roomCodePill').textContent = `${currentRoom.code} 📋`;
-      $('participantsPill').textContent = `${currentRoom.participants.length} نفر`;
+      $('participantsPill').textContent = `${currentRoom.participants.length} نفر 👥`;
       const isHost = socket && currentRoom.hostId === socket.id;
       $('hostOnlyWrap').classList.toggle('hidden', !isHost);
       $('hostOnlyChk').checked = !!currentRoom.hostOnlyControl;
+      $('requireApprovalWrap').classList.toggle('hidden', !isHost);
+      $('requireApprovalChk').checked = !!currentRoom.requireApproval;
+
+      if (isHost) {
+        $('leaveBtn').textContent = '🚪 بستن اتاق';
+        $('leaveBtn').classList.remove('btn-outline');
+        $('leaveBtn').classList.add('btn-danger');
+        $('leaveBtn').title = 'با بستن اتاق، همه کاربران از اتاق خارج می‌شوند';
+      } else {
+        $('leaveBtn').textContent = '← خروج';
+        $('leaveBtn').classList.remove('btn-danger');
+        $('leaveBtn').classList.add('btn-outline');
+        $('leaveBtn').title = 'خروج از اتاق';
+      }
+
+      const pendingBar = $('pendingRequestsBar');
+      const pending = isHost ? (currentRoom.pendingRequests || []) : [];
+      if (pending.length === 0) {
+        pendingBar.classList.add('hidden');
+        pendingBar.innerHTML = '';
+      } else {
+        pendingBar.classList.remove('hidden');
+        pendingBar.innerHTML = pending.map((r) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:13px;">🔔 <strong>${escapeHtml(r.name)}</strong> می‌خواد وارد اتاق بشه</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-primary btn-sm" type="button" onclick="window.approveJoinReq('${r.id}')">✅ قبول</button>
+              <button class="btn btn-danger btn-sm" type="button" onclick="window.rejectJoinReq('${r.id}')">❌ رد</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (!$('participantsModal').classList.contains('hidden')) {
+        renderParticipantsList();
+      }
 
       if (!loadedSrc && currentRoom.media.mode === 'local') {
         $('emptyTitle').textContent = `میزبان فایل «${currentRoom.media.title}» رو انتخاب کرده`;
@@ -1538,7 +1624,11 @@
       try {
         const s = await ensureSocket();
         s.emit('room:join', { code: clean, name }, (res) => {
-          if (res && res.ok && res.room) {
+          if (res && res.ok && res.pending) {
+            $('waitingApprovalText').textContent = `درخواست ورود به اتاق ${clean} برای میزبان ارسال شد. به محض تأیید، خودکار وارد اتاق می‌شی.`;
+            $('waitingApprovalModal').classList.remove('hidden');
+          } else if (res && res.ok && res.room) {
+            $('waitingApprovalModal').classList.add('hidden');
             enterRoom(res.room);
             if (isAutoRejoin) showToast(`✅ دوباره به اتاق ${clean} وصل شدی!`);
           } else {
@@ -1580,20 +1670,65 @@
 
     $('joinBtn').onclick = () => joinRoomByCode($('codeInput').value, false);
 
-    $('leaveBtn').onclick = () => {
+    function forceExitToHome(toastMessage) {
       clearActiveRoom();
       stopLocalBroadcast(false);
       cleanupViewerPeer(true);
-      if (socket) socket.emit('room:leave');
       currentRoom = null;
       loadedSrc = null;
       videoEl.pause();
+      videoEl.srcObject = null;
       videoEl.removeAttribute('src');
       videoEl.classList.add('hidden');
       $('emptyStage').classList.remove('hidden');
       $('syncPill').classList.add('hidden');
+      $('pendingRequestsBar').classList.add('hidden');
+      $('participantsModal').classList.add('hidden');
+      $('waitingApprovalModal').classList.add('hidden');
       $('roomView').classList.add('hidden');
       $('homeView').classList.remove('hidden');
+      if (toastMessage) showToast(toastMessage);
+    }
+
+    function renderParticipantsList() {
+      const box = $('participantsList');
+      if (!currentRoom) return;
+      const isHost = socket && currentRoom.hostId === socket.id;
+      box.innerHTML = currentRoom.participants.map((p) => {
+        const kickBtn = (isHost && !p.isHost)
+          ? `<button class="btn btn-danger btn-sm" type="button" onclick="window.kickUser('${p.id}')">اخراج</button>`
+          : '';
+        return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(255,255,255,0.04);border-radius:10px;">
+          <span>${p.isHost ? '👑 ' : '👤 '}${escapeHtml(p.name)}</span>
+          ${kickBtn}
+        </div>`;
+      }).join('');
+    }
+
+    window.approveJoinReq = (targetId) => socket && socket.emit('room:approve_join', { targetId });
+    window.rejectJoinReq = (targetId) => socket && socket.emit('room:reject_join', { targetId });
+    window.kickUser = (targetId) => socket && socket.emit('room:kick', { targetId });
+
+    $('participantsPill').onclick = () => {
+      if (!currentRoom) return;
+      renderParticipantsList();
+      $('participantsModal').classList.remove('hidden');
+    };
+    $('closeParticipantsBtn').onclick = () => $('participantsModal').classList.add('hidden');
+    $('cancelWaitBtn').onclick = () => {
+      $('waitingApprovalModal').classList.add('hidden');
+      if (socket && socket.connected) socket.emit('room:cancel_join');
+    };
+    $('requireApprovalChk').onchange = (e) => {
+      if (socket) socket.emit('room:set_approval_mode', { requireApproval: e.target.checked });
+    };
+
+    $('leaveBtn').onclick = () => {
+      const isHost = currentRoom && socket && currentRoom.hostId === socket.id;
+      if (socket) {
+        socket.emit(isHost ? 'room:close' : 'room:leave');
+      }
+      forceExitToHome(isHost ? 'اتاق برای همه بسته شد.' : '');
     };
 
     // Auto-rejoin room after page refresh, VPN toggle, or direct #room=CODE link!
