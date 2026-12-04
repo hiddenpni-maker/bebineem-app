@@ -1,9 +1,9 @@
-name: Build & Release Bebineem (Android + Windows + Web)
+name: Build & Release Bebineem
 
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
+    tags: [ "v*" ]
   workflow_dispatch:
 
 permissions:
@@ -20,28 +20,46 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.29.0'
           channel: 'stable'
-      - name: Unzip & Build Android APK
+      - name: Extract & Prepare Android
         run: |
-          ZIP_FILE=$(ls *.zip | head -n 1)
-          unzip -o "$ZIP_FILE" -d bebineem_src
+          mkdir -p bebineem_src
+          unzip -q bebineem-v2.2.zip -d bebineem_src
           cd bebineem_src/bebineem/app
           flutter create --platforms=android --org ir.bebineem --project-name bebineem .
-          python3 - << 'PYEOF'
-          p = "android/app/src/main/AndroidManifest.xml"
-          m = open(p, encoding="utf-8").read()
-          if "android.permission.INTERNET" not in m:
-              m = m.replace("<application", '<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application', 1)
-          if "usesCleartextTraffic" not in m:
-              m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
-          open(p, "w", encoding="utf-8").write(m)
-          PYEOF
+          python3 - << 'PY'
+          import os, shutil
+          manifest = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest, "r", encoding="utf-8") as f:
+              txt = f.read()
+          perms = (
+              '    <uses-permission android:name="android.permission.INTERNET"/>\n'
+              '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n'
+          )
+          if "android.permission.INTERNET" not in txt:
+              txt = txt.replace("<application", perms + "    <application", 1)
+          if "usesCleartextTraffic" not in txt:
+              txt = txt.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+          with open(manifest, "w", encoding="utf-8") as f:
+              f.write(txt)
+
+          icon_src = "../../assets/app_icon.png"
+          res_dir = "android/app/src/main/res"
+          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.exists(anydpi):
+              shutil.rmtree(anydpi)
+          for d in os.listdir(res_dir):
+              if d.startswith("mipmap-"):
+                  dst = os.path.join(res_dir, d, "ic_launcher.png")
+                  shutil.copyfile(icon_src, dst)
+          PY
           flutter pub get
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk ../../../bebineem-android.apk
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/bebineem-android.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: bebineem-android-apk
+          name: bebineem-android
           path: bebineem-android.apk
 
   build-windows:
@@ -50,34 +68,35 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.29.0'
           channel: 'stable'
-      - name: Unzip & Build Windows EXE
+      - name: Extract & Build Windows
         shell: pwsh
         run: |
-          $zip = (Get-ChildItem -Filter "*.zip" | Select-Object -First 1).Name
-          Expand-Archive -Path $zip -DestinationPath bebineem_src -Force
-          cd bebineem_src/bebineem/app
+          Expand-Archive -Path bebineem-v2.2.zip -DestinationPath bebineem_src -Force
+          Set-Location bebineem_src/bebineem/app
           flutter create --platforms=windows --org ir.bebineem --project-name bebineem .
+          Copy-Item "../../assets/app_icon.ico" -Destination "windows/runner/resources/app_icon.ico" -Force
           flutter pub get
           flutter build windows --release
-          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "..\..\..\bebineem-windows-x64.zip" -Force
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "$env:GITHUB_WORKSPACE/bebineem-windows-x64.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: bebineem-windows-zip
+          name: bebineem-windows
           path: bebineem-windows-x64.zip
 
   publish-release:
-    needs: [build-android, build-windows]
+    needs: [ build-android, build-windows ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          path: release_assets
-          merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+          path: artifacts
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
-            release_assets/bebineem-android.apk
-            release_assets/bebineem-windows-x64.zip
+            artifacts/bebineem-android/bebineem-android.apk
+            artifacts/bebineem-windows/bebineem-windows-x64.zip
