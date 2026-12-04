@@ -302,7 +302,7 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.3.1</span>
+      <span class="badge">Web v2.3.2</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
@@ -1396,44 +1396,93 @@
       } catch { showToast('دسترسی کلیپ‌بورد توسط مرورگر بسته است.'); }
     };
 
+    function saveActiveRoom(code) {
+      if (!code) return;
+      localStorage.setItem('bebineem_active_room', code);
+      try { history.replaceState(null, '', '#room=' + code); } catch (_) {}
+    }
+
+    function clearActiveRoom() {
+      localStorage.removeItem('bebineem_active_room');
+      try {
+        if (location.hash.startsWith('#room=')) {
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+      } catch (_) {}
+    }
+
+    function enterRoom(room) {
+      currentRoom = room;
+      saveActiveRoom(room.code);
+      $('homeView').classList.add('hidden');
+      $('roomView').classList.remove('hidden');
+      renderRoom();
+      syncLiveBroadcastState(room);
+      if (!room.liveBroadcast) {
+        syncMediaIfNeeded();
+        applyRemotePlayback(currentRoom.playback);
+      }
+      if (currentRoom.subtitle) applySubtitleToVideo(currentRoom.subtitle);
+    }
+
+    async function joinRoomByCode(code, isAutoRejoin = false) {
+      const clean = extractRoomCode(code);
+      if (clean.length !== 6) {
+        if (!isAutoRejoin) showToast('کد اتاق باید دقیقاً ۶ کاراکتر باشد!');
+        return;
+      }
+      const name = ($('nameInput').value || '').trim() || localStorage.getItem('bebineem_name') || '';
+      if (name) localStorage.setItem('bebineem_name', name);
+      if (isAutoRejoin) showToast(`🔄 در حال بازگشت به اتاق ${clean}...`);
+      try {
+        const s = await ensureSocket();
+        s.emit('room:join', { code: clean, name }, (res) => {
+          if (res && res.ok && res.room) {
+            enterRoom(res.room);
+            if (isAutoRejoin) showToast(`✅ دوباره به اتاق ${clean} وصل شدی!`);
+          } else {
+            if (isAutoRejoin) {
+              clearActiveRoom();
+              showToast('اتاق قبلی بسته شده بود؛ می‌تونی اتاق جدید بسازی.');
+            } else {
+              showToast((res && res.error) || 'اتاق پیدا نشد.');
+            }
+          }
+        });
+      } catch (e) {
+        if (isAutoRejoin) {
+          // Network might still be settling after VPN toggle: retry once after 2.5s
+          showToast('🔄 شبکه در حال اتصال مجدد است... تلاش دوباره...');
+          setTimeout(() => {
+            if (!currentRoom && localStorage.getItem('bebineem_active_room') === clean) {
+              joinRoomByCode(clean, false);
+            }
+          }, 2500);
+        } else {
+          showToast(e.message);
+        }
+      }
+    }
+
     $('createBtn').onclick = async () => {
       const name = $('nameInput').value.trim();
       localStorage.setItem('bebineem_name', name);
       try {
         const s = await ensureSocket();
         s.emit('room:create', { name }, (res) => {
-          if (res && res.ok) {
-            currentRoom = res.room;
-            $('homeView').classList.add('hidden');
-            $('roomView').classList.remove('hidden');
-            renderRoom();
+          if (res && res.ok && res.room) {
+            enterRoom(res.room);
           } else showToast('ساخت اتاق انجام نشد.');
         });
       } catch (e) { showToast(e.message); }
     };
 
-    $('joinBtn').onclick = async () => {
-      const code = extractRoomCode($('codeInput').value);
-      if (code.length !== 6) return showToast('کد اتاق باید دقیقاً ۶ کاراکتر باشد!');
-      const name = $('nameInput').value.trim();
-      localStorage.setItem('bebineem_name', name);
-      try {
-        const s = await ensureSocket();
-        s.emit('room:join', { code, name }, (res) => {
-          if (res && res.ok) {
-            currentRoom = res.room;
-            $('homeView').classList.add('hidden');
-            $('roomView').classList.remove('hidden');
-            renderRoom();
-            syncMediaIfNeeded();
-            applyRemotePlayback(currentRoom.playback);
-            if (currentRoom.subtitle) applySubtitleToVideo(currentRoom.subtitle);
-          } else showToast((res && res.error) || 'اتاق پیدا نشد.');
-        });
-      } catch (e) { showToast(e.message); }
-    };
+    $('joinBtn').onclick = () => joinRoomByCode($('codeInput').value, false);
 
     $('leaveBtn').onclick = () => {
+      clearActiveRoom();
+      stopLocalBroadcast(false);
+      cleanupViewerPeer(true);
       if (socket) socket.emit('room:leave');
       currentRoom = null;
       loadedSrc = null;
@@ -1445,6 +1494,17 @@
       $('roomView').classList.add('hidden');
       $('homeView').classList.remove('hidden');
     };
+
+    // Auto-rejoin room after page refresh, VPN toggle, or direct #room=CODE link!
+    (function tryRestoreSession() {
+      const hashMatch = location.hash.match(/^#room=([A-Za-z0-9]{6})/i);
+      const savedCode = (hashMatch && hashMatch[1]) || localStorage.getItem('bebineem_active_room') || '';
+      const clean = extractRoomCode(savedCode);
+      if (clean.length === 6) {
+        $('codeInput').value = clean;
+        joinRoomByCode(clean, true);
+      }
+    })();
 
     $('roomCodePill').onclick = () => {
       if (!currentRoom) return;
