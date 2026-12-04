@@ -23,7 +23,7 @@ jobs:
           unzip -q "$ZIP_FILE"
           cd bebineem/app
           sed -i 's/sink\.\(flush\|close\|add\)/sink?.\1/g' lib/core/services/resumable_updater_service.dart
-          sed -i 's/file_picker:.*/file_picker: ^13.4.1/' pubspec.yaml
+          sed -i 's/file_picker:.*/file_picker: ^11.0.3/' pubspec.yaml
           sed -i 's/FilePicker\.platform\.pickFiles/FilePicker.pickFiles/g' lib/features/room/room_screen.dart
           flutter create --platforms=android --project-name bebineem --org ir.bebineem .
           sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
