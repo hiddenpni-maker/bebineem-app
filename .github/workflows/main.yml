@@ -19,7 +19,9 @@ jobs:
           channel: 'stable'
       - name: Unzip & Build Android APK
         run: |
-          unzip -q bebineem-mvp.zip
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          echo "Using zip: $ZIP_FILE"
+          unzip -q "$ZIP_FILE"
           cd bebineem/app
           flutter create --platforms=android --project-name bebineem --org ir.bebineem .
           sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
@@ -41,7 +43,9 @@ jobs:
       - name: Unzip & Build Windows EXE
         shell: pwsh
         run: |
-          Expand-Archive -Path bebineem-mvp.zip -DestinationPath . -Force
+          $zip = (Get-ChildItem -Filter "*.zip" | Select-Object -First 1).FullName
+          Write-Host "Using zip: $zip"
+          Expand-Archive -Path $zip -DestinationPath . -Force
           Set-Location bebineem/app
           flutter create --platforms=windows --project-name bebineem --org ir.bebineem .
           flutter pub get
