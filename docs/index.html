@@ -302,7 +302,7 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.3</span>
+      <span class="badge">Web v2.3.1</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
@@ -1115,20 +1115,37 @@
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
         { urls: 'stun:stun.cloudflare.com:3478' },
       ],
     };
     let localBroadcastStream = null;
     let isBroadcastingLive = false;
-    const hostPeers = new Map(); // viewerId -> RTCPeerConnection
+    const hostPeers = new Map(); // viewerId -> { pc, pendingCandidates }
     let viewerPeer = null;
+    let viewerPendingCandidates = [];
     let watchingHostId = null;
+
+    function attachStreamToVideo(stream, muted) {
+      if (videoEl.getAttribute('src')) {
+        videoEl.removeAttribute('src');
+      }
+      if (videoEl.srcObject !== stream) {
+        videoEl.srcObject = stream;
+      }
+      videoEl.playsInline = true;
+      videoEl.autoplay = true;
+      videoEl.muted = muted;
+      videoEl.classList.remove('hidden');
+      $('emptyStage').classList.add('hidden');
+    }
 
     function cleanupViewerPeer(clearVideo = true) {
       if (viewerPeer) {
         try { viewerPeer.close(); } catch (_) {}
         viewerPeer = null;
       }
+      viewerPendingCandidates = [];
       watchingHostId = null;
       if (clearVideo && videoEl.srcObject && !isBroadcastingLive) {
         videoEl.srcObject = null;
@@ -1140,7 +1157,7 @@
     }
 
     function stopLocalBroadcast(notifyServer = true) {
-      hostPeers.forEach((pc) => { try { pc.close(); } catch (_) {} });
+      hostPeers.forEach((entry) => { try { entry.pc.close(); } catch (_) {} });
       hostPeers.clear();
       if (localBroadcastStream) {
         localBroadcastStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
@@ -1166,11 +1183,8 @@
       isBroadcastingLive = true;
 
       // Preview locally if screen share (muted locally so no echo)
-      if (!videoEl.src) {
-        videoEl.srcObject = stream;
-        videoEl.muted = true;
-        videoEl.classList.remove('hidden');
-        $('emptyStage').classList.add('hidden');
+      if (!videoEl.getAttribute('src')) {
+        attachStreamToVideo(stream, true);
         videoEl.play().catch(() => {});
       }
 
@@ -1211,7 +1225,7 @@
     }
 
     async function handleShareFileP2p() {
-      if (!videoEl.src) {
+      if (!videoEl.getAttribute('src')) {
         return showToast('اول با دکمه «فایل MP4/WebM» فیلم رو انتخاب کن، بعد پخش زنده رو بزن!');
       }
       const cap = videoEl.captureStream || videoEl.mozCaptureStream;
@@ -1230,10 +1244,11 @@
     async function createHostPeerForViewer(viewerId) {
       if (!isBroadcastingLive || !localBroadcastStream || !socket) return;
       if (hostPeers.has(viewerId)) {
-        try { hostPeers.get(viewerId).close(); } catch (_) {}
+        try { hostPeers.get(viewerId).pc.close(); } catch (_) {}
       }
       const pc = new RTCPeerConnection(RTC_CONFIG);
-      hostPeers.set(viewerId, pc);
+      const entry = { pc, pendingCandidates: [] };
+      hostPeers.set(viewerId, entry);
       localBroadcastStream.getTracks().forEach((track) => pc.addTrack(track, localBroadcastStream));
 
       pc.onicecandidate = (e) => {
@@ -1259,40 +1274,79 @@
         watchingHostId = fromId;
         const pc = new RTCPeerConnection(RTC_CONFIG);
         viewerPeer = pc;
+        viewerPendingCandidates = [];
+        const remoteStream = new MediaStream();
 
         pc.onicecandidate = (e) => {
           if (e.candidate && socket) {
             socket.emit('rtc:signal', { to: fromId, data: { type: 'candidate', candidate: e.candidate } });
           }
         };
+        pc.oniceconnectionstatechange = () => {
+          const st = pc.iceConnectionState;
+          const hostName = (currentRoom && currentRoom.liveBroadcast && currentRoom.liveBroadcast.hostName) || 'میزبان';
+          if (st === 'checking') {
+            $('liveBadge').textContent = `🔄 در حال اتصال به ${hostName}...`;
+          } else if (st === 'connected' || st === 'completed') {
+            $('liveBadge').textContent = `🔴 پخش زنده از ${hostName}`;
+          } else if (st === 'failed' || st === 'disconnected') {
+            $('liveBadge').textContent = '⚠️ اتصال P2P قطع شد (فیلترشکن را چک کن)';
+            showToast('⚠️ اتصال مستقیم P2P برقرار نشد؛ فیلترشکن یکی از دستگاه‌ها را موقت خاموش کن و دوباره امتحان کن.');
+          }
+        };
         pc.ontrack = (e) => {
-          const remoteStream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
-          videoEl.src = '';
-          videoEl.srcObject = remoteStream;
-          videoEl.muted = false;
-          videoEl.classList.remove('hidden');
-          $('emptyStage').classList.add('hidden');
+          if (e.streams && e.streams[0]) {
+            e.streams[0].getTracks().forEach((t) => {
+              if (!remoteStream.getTracks().includes(t)) remoteStream.addTrack(t);
+            });
+          } else if (e.track && !remoteStream.getTracks().includes(e.track)) {
+            remoteStream.addTrack(e.track);
+          }
+          attachStreamToVideo(remoteStream, true);
           const hostName = (currentRoom && currentRoom.liveBroadcast && currentRoom.liveBroadcast.hostName) || 'میزبان';
           $('liveBadge').textContent = `🔴 پخش زنده از ${hostName}`;
           $('liveBadge').classList.remove('hidden');
+          // Start muted first so Chrome Android ALWAYS renders video immediately, then offer 1-tap unmute!
           videoEl.play().then(() => {
-            $('tapLiveOverlay').classList.add('hidden');
+            $('tapLiveOverlay').classList.remove('hidden');
+            $('tapLivePlayBtn').textContent = '🔊 فعال کردن صدا';
           }).catch(() => {
             $('tapLiveOverlay').classList.remove('hidden');
+            $('tapLivePlayBtn').textContent = '▶️ تماشا با صدا';
           });
         };
 
         await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        for (const c of viewerPendingCandidates) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+        }
+        viewerPendingCandidates = [];
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         socket.emit('rtc:signal', { to: fromId, data: { type: 'answer', sdp: pc.localDescription } });
       } else if (data.type === 'answer') {
-        const pc = hostPeers.get(fromId);
-        if (pc) await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        const entry = hostPeers.get(fromId);
+        if (entry) {
+          await entry.pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          for (const c of entry.pendingCandidates) {
+            try { await entry.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+          }
+          entry.pendingCandidates = [];
+        }
       } else if (data.type === 'candidate' && data.candidate) {
-        const pc = hostPeers.get(fromId) || viewerPeer;
-        if (pc) {
-          try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (_) {}
+        const entry = hostPeers.get(fromId);
+        if (entry) {
+          if (entry.pc.remoteDescription) {
+            try { await entry.pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (_) {}
+          } else {
+            entry.pendingCandidates.push(data.candidate);
+          }
+        } else if (viewerPeer) {
+          if (viewerPeer.remoteDescription) {
+            try { await viewerPeer.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (_) {}
+          } else {
+            viewerPendingCandidates.push(data.candidate);
+          }
         }
       }
     }
@@ -1320,8 +1374,12 @@
       showToast('پخش زنده متوقف شد.');
     };
     $('tapLivePlayBtn').onclick = () => {
+      $('tapLiveOverlay').classList.add('hidden');
       videoEl.muted = false;
-      videoEl.play().then(() => $('tapLiveOverlay').classList.add('hidden')).catch(() => {});
+      videoEl.play().catch(() => {
+        videoEl.muted = true;
+        videoEl.play().catch(() => {});
+      });
     };
 
     // --- 7. UI Event Bindings ---
