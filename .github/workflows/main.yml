@@ -1,0 +1,54 @@
+name: Build Bebineem (Android & Windows)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Unzip & Build Android APK
+        run: |
+          unzip -q bebineem-mvp.zip
+          cd bebineem/app
+          flutter create --platforms=android --project-name bebineem --org ir.bebineem .
+          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          flutter pub get
+          flutter build apk --release
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bebineem-android-apk
+          path: bebineem/app/build/app/outputs/flutter-apk/app-release.apk
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Unzip & Build Windows EXE
+        shell: pwsh
+        run: |
+          Expand-Archive -Path bebineem-mvp.zip -DestinationPath . -Force
+          Set-Location bebineem/app
+          flutter create --platforms=windows --project-name bebineem --org ir.bebineem .
+          flutter pub get
+          flutter build windows --release
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ../../bebineem-windows.zip -Force
+      - name: Upload Windows EXE Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: bebineem-windows-exe
+          path: bebineem-windows.zip
