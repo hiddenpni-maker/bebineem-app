@@ -419,7 +419,7 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.9.0</span>
+      <span class="badge">Web v2.9.1</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
@@ -1144,9 +1144,34 @@
         socket.on('voice:chunk', (evt) => {
           if (evt && evt.senderId && evt.chunk) handleIncomingVoiceChunk(evt);
         });
+        function unlockBlockedRoomAudio() {
+          for (const entry of remoteVoicePlayers.values()) {
+            if (entry.audio) entry.audio.play().catch(() => {});
+          }
+          while (pendingBlockedAudio.length) {
+            const a = pendingBlockedAudio.shift();
+            if (a) a.play().catch(() => {});
+          }
+          const btn = document.getElementById('audioUnlockPill');
+          if (btn) btn.remove();
+        }
+        document.addEventListener('pointerdown', unlockBlockedRoomAudio, { passive: true });
+
+        function showAudioUnlockPill() {
+          if (document.getElementById('audioUnlockPill')) return;
+          const b = document.createElement('button');
+          b.id = 'audioUnlockPill';
+          b.className = 'btn btn-primary';
+          b.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;box-shadow:0 8px 28px rgba(0,0,0,0.45);';
+          b.textContent = '🔊 برای شنیدن صدای اتاق اینجا بزن';
+          b.onclick = unlockBlockedRoomAudio;
+          document.body.appendChild(b);
+        }
+
         socket.on('voice:ptt', async (evt) => {
           if (!evt || !evt.audioBase64) return;
           if (socket && evt.senderId === socket.id) return;
+          if (remoteVoicePlayers.has(evt.senderId)) return;
           try {
             const mime = evt.audioMime || 'audio/mp4';
             const a = new Audio(`data:${mime};base64,${evt.audioBase64}`);
@@ -1154,7 +1179,10 @@
               try { await a.setSinkId(selectedAudioSinkId); } catch (_) {}
             }
             showToast(`🎙️ ${evt.senderName || 'کاربر'} در حال صحبت...`);
-            a.play().catch(() => {});
+            a.play().catch(() => {
+              pendingBlockedAudio.push(a);
+              showAudioUnlockPill();
+            });
           } catch (_) {}
         });
         socket.on('chat:message', (msg) => {
@@ -2300,6 +2328,9 @@
     let voiceRecorder = null;
     let voiceMime = 'audio/webm;codecs=opus';
     let voiceInitSent = false;
+    let pttBridgeBlobs = [];
+    let pttBridgeStartedAt = 0;
+    let pendingBlockedAudio = [];
     const remoteVoicePlayers = new Map();
 
     function pickVoiceMime() {
@@ -2317,6 +2348,8 @@
       voiceMime = pickVoiceMime();
       if (!voiceMime) return;
       voiceInitSent = false;
+      pttBridgeBlobs = [];
+      pttBridgeStartedAt = Date.now();
       try {
         voiceRecorder = new MediaRecorder(localVoiceStream, { mimeType: voiceMime, audioBitsPerSecond: 24000 });
         voiceRecorder.ondataavailable = async (e) => {
@@ -2324,6 +2357,7 @@
           const isInit = !voiceInitSent;
           voiceInitSent = true;
           try {
+            pttBridgeBlobs.push(e.data);
             const buf = await e.data.arrayBuffer();
             socket.emit('voice:chunk', { mimeType: voiceMime, isInit, chunk: buf });
           } catch (_) {}
@@ -2332,9 +2366,35 @@
       } catch (_) {}
     }
 
+    function flushPttBridgeToMobile() {
+      if (!pttBridgeBlobs.length || !socket || !socket.connected) {
+        pttBridgeBlobs = [];
+        return;
+      }
+      const blobs = pttBridgeBlobs.slice();
+      pttBridgeBlobs = [];
+      const dur = Math.max(1, Math.round((Date.now() - pttBridgeStartedAt) / 1000));
+      const mime = voiceMime || 'audio/webm';
+      const fullBlob = new Blob(blobs, { type: mime });
+      if (fullBlob.size < 300 || fullBlob.size > 260000) return;
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const res = String(reader.result || '');
+        const b64 = res.includes(',') ? res.split(',')[1] : '';
+        if (b64 && b64.length <= 350000 && socket && socket.connected) {
+          socket.emit('voice:ptt', { audioBase64: b64, audioMime: mime, durationSec: dur });
+        }
+      };
+      reader.readAsDataURL(fullBlob);
+    }
+
     function stopVoiceRecorderOnly() {
       if (voiceRecorder) {
-        try { if (voiceRecorder.state !== 'inactive') voiceRecorder.stop(); } catch (_) {}
+        try {
+          const rec = voiceRecorder;
+          rec.onstop = () => flushPttBridgeToMobile();
+          if (rec.state !== 'inactive') rec.stop();
+        } catch (_) {}
         voiceRecorder = null;
       }
     }
@@ -2416,7 +2476,7 @@
         audio.setSinkId(selectedAudioSinkId).catch(() => {});
       }
       remoteVoicePlayers.set(senderId, entry);
-      audio.play().catch(() => {});
+      audio.play().catch(() => { showAudioUnlockPill(); });
       return entry;
     }
 
