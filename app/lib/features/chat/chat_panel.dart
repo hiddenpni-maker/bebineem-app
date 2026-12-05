@@ -22,6 +22,27 @@ class ChatPanel extends StatefulWidget {
 }
 
 class _ChatPanelState extends State<ChatPanel> {
+  static const List<String> _quickPhrasesFa = [
+    '😍 این صحنه رو!',
+    '😂 دوباره ببین!',
+    '😱 یا خدا!',
+    '🔥 چه خفن بود!',
+  ];
+  static const List<String> _quickPhrasesEn = [
+    '😍 Look at this!',
+    '😂 Replay that!',
+    '😱 OMG!',
+    '🔥 So good!',
+  ];
+
+  String _formatMsgTime(int ms) {
+    if (ms <= 0) return '';
+    final dt = DateTime.fromMillisecondsSinceEpoch(ms).toLocal();
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
+
   static const List<String> _reactions = [
     '😂',
     '😮',
