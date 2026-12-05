@@ -419,7 +419,7 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.6.0</span>
+      <span class="badge">Web v2.7.0</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
@@ -860,7 +860,7 @@
     const RELEASES_PAGE = 'https://github.com/hiddenpni-maker/bebineem-app/releases/latest';
     let APK_URL = RELEASES_PAGE;
     let WIN_URL = RELEASES_PAGE;
-    let LATEST_TAG = 'v2.6.0';
+    let LATEST_TAG = 'v2.7.0';
     const DEFAULT_SERVER = 'https://bebineem-production.up.railway.app';
 
     const _urlParams = new URLSearchParams(location.search);
@@ -1156,7 +1156,7 @@
         socket.on('chat:reaction', (r) => {
           const b = document.createElement('div');
           b.className = 'reaction-bubble';
-          b.innerHTML = `<span style="font-size:20px;">${r.emoji}</span><span>${r.senderName}</span>`;
+          b.innerHTML = `<span style="font-size:20px;">${escapeHtml(r.emoji)}</span><span>${escapeHtml(r.senderName)}</span>`;
           $('reactionsLayer').appendChild(b);
           setTimeout(() => b.remove(), 2500);
         });

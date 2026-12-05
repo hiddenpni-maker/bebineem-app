@@ -9,7 +9,7 @@ on:
       release_tag:
         description: 'Release Tag (e.g. v2.6.0)'
         required: true
-        default: 'v2.6.0'
+        default: 'v2.7.0'
 
 permissions:
   contents: write
@@ -56,6 +56,12 @@ jobs:
           if ! grep -q "android.permission.REQUEST_INSTALL_PACKAGES" "$MANIFEST"; then
             sed -i 's/<application/<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\/>\n    <application/' "$MANIFEST"
           fi
+
+      - name: Static Analysis & Unit Tests
+        working-directory: app
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
 
       - name: Build Split APKs & Universal APK
         working-directory: app
