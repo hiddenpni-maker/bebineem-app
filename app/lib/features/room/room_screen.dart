@@ -540,6 +540,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
     final screenWidth = MediaQuery.of(context).size.width;
     final isWide = screenWidth >= 880;
+    final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 80;
     final myParticipant =
         room.participants.cast<ParticipantModel?>().firstWhere(
               (p) => p?.id == widget.socketService.socketId,
