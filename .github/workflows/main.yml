@@ -43,6 +43,7 @@ jobs:
         working-directory: app
         run: |
           flutter create --platforms=android --org=ir.bebineem --project-name=bebineem .
+          rm -f test/widget_test.dart
           flutter pub get
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi
           if [ -f ../assets/app_icon.png ]; then
