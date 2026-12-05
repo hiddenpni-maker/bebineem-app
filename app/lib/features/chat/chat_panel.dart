@@ -63,10 +63,11 @@ class _ChatPanelState extends State<ChatPanel> {
       final ext = (mime.contains('mp4') || mime.contains('m4a') || mime.contains('aac')) ? 'm4a' : (mime.contains('ogg') ? 'ogg' : 'webm');
       final file = File('${dir.path}${Platform.pathSeparator}vn_${msg.id}.$ext');
       await file.writeAsBytes(bytes, flush: true);
+      await _voiceCompletedSub?.cancel();
       if (mounted) setState(() => _playingVoiceId = msg.id);
       await _voicePlayer!.open(Media(file.path), play: true);
-      _voicePlayer!.stream.completed.first.then((_) {
-        if (mounted && _playingVoiceId == msg.id) {
+      _voiceCompletedSub = _voicePlayer!.stream.completed.listen((completed) {
+        if (completed && mounted && _playingVoiceId == msg.id) {
           setState(() => _playingVoiceId = null);
         }
       });
@@ -99,6 +100,7 @@ class _ChatPanelState extends State<ChatPanel> {
   bool _isLocalTyping = false;
   Player? _voicePlayer;
   String? _playingVoiceId;
+  StreamSubscription<bool>? _voiceCompletedSub;
   final AudioRecorder _voiceRecorder = AudioRecorder();
   bool _isRecordingVoice = false;
   int _recordSec = 0;
@@ -404,6 +406,7 @@ class _ChatPanelState extends State<ChatPanel> {
     _localTypingThrottle?.cancel();
     _recordTimer?.cancel();
     _voiceRecorder.dispose();
+    _voiceCompletedSub?.cancel();
     _voicePlayer?.dispose();
     _msgController.dispose();
     _scrollController.dispose();
@@ -632,11 +635,17 @@ class _ChatPanelState extends State<ChatPanel> {
                               InkWell(
                                 onTap: () => _togglePlayVoiceNote(msg),
                                 borderRadius: BorderRadius.circular(10),
-                                child: Container(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primary.withOpacity(0.16),
+                                    color: _playingVoiceId == msg.id
+                                        ? AppTheme.success.withOpacity(0.22)
+                                        : AppTheme.primary.withOpacity(0.16),
                                     borderRadius: BorderRadius.circular(10),
+                                    border: _playingVoiceId == msg.id
+                                        ? Border.all(color: AppTheme.success.withOpacity(0.7))
+                                        : null,
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -645,19 +654,37 @@ class _ChatPanelState extends State<ChatPanel> {
                                         _playingVoiceId == msg.id
                                             ? Icons.stop_circle_rounded
                                             : Icons.play_circle_fill_rounded,
-                                        color: AppTheme.primary,
+                                        color: _playingVoiceId == msg.id
+                                            ? AppTheme.success
+                                            : AppTheme.primary,
                                         size: 22,
                                       ),
                                       const SizedBox(width: 6),
                                       Flexible(
                                         child: Text(
-                                          s.fa
-                                              ? 'پیام صوتی (${msg.durationSec ?? 1} ثانیه)'
-                                              : 'Voice note (${msg.durationSec ?? 1}s)',
+                                          _playingVoiceId == msg.id
+                                              ? (s.fa ? 'در حال پخش...' : 'Playing...')
+                                              : (s.fa
+                                                  ? 'پیام صوتی (${msg.durationSec ?? 1} ثانیه)'
+                                                  : 'Voice note (${msg.durationSec ?? 1}s)'),
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: _playingVoiceId == msg.id
+                                                ? AppTheme.success
+                                                : null,
+                                          ),
                                         ),
                                       ),
+                                      if (_playingVoiceId == msg.id) ...[
+                                        const SizedBox(width: 6),
+                                        const Icon(
+                                          Icons.graphic_eq_rounded,
+                                          size: 16,
+                                          color: AppTheme.success,
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),

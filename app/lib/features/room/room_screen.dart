@@ -755,34 +755,9 @@ class _RoomScreenState extends State<RoomScreen> {
                       ),
                       IconButton(
                         onPressed: () => _openParticipantsSheet(room, s),
+                        visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.group_rounded, size: 21),
                         tooltip: s.fa ? 'اعضای اتاق و مدیریت' : 'Participants',
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                        child: ElevatedButton.icon(
-                          onPressed: () => _togglePttVoice(s),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _isTalkingPtt
-                                ? AppTheme.accent
-                                : AppTheme.primary.withOpacity(0.22),
-                            foregroundColor: _isTalkingPtt
-                                ? Colors.white
-                                : AppTheme.primary,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            elevation: 0,
-                          ),
-                          icon: Icon(
-                            _isTalkingPtt ? Icons.stop_rounded : Icons.mic_rounded,
-                            size: 17,
-                          ),
-                          label: Text(
-                            _isTalkingPtt
-                                ? _formatVoiceClock(_pttSec)
-                                : (s.fa ? 'صحبت' : 'Talk'),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                          ),
-                        ),
                       ),
                       IconButton(
                         onPressed: () => setState(() => _showChat = !_showChat),

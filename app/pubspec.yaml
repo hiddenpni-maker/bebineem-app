@@ -1,7 +1,7 @@
 name: bebineem
 description: "ببینیم — اپلیکیشن تماشای هم‌زمان فیلم و سریال برای اندروید و ویندوز با تم روباهی"
 publish_to: 'none'
-version: 2.9.2+10
+version: 2.9.3+11
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
