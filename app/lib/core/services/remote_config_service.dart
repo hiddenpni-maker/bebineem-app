@@ -78,7 +78,7 @@ class RemoteConfigService {
       final notes = rawBody.isNotEmpty
           ? rawBody
               .split('\n')
-              .map((l) => l.replaceFirst(RegExp(r'^[-*•]\s*'), '').trim())
+              .map((l) => l.replaceAll('**', '').replaceFirst(RegExp(r'^#+\s*'), '').replaceFirst(RegExp(r'^[-*•]\s*'), '').trim())
               .where((l) => l.isNotEmpty)
               .take(5)
               .toList()

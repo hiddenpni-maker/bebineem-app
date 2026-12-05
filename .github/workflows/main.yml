@@ -79,6 +79,31 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "../release_assets/Bebineem-${TAG}-Android-universal.apk"
           ls -lh ../release_assets
 
+      - name: Sign Release APKs with Permanent Keystore (if configured)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.jks
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
+          for apk in release_assets/*.apk; do
+            aligned="${apk%.apk}-aligned.apk"
+            "$ZIPALIGN" -f -p 4 "$apk" "$aligned"
+            mv "$aligned" "$apk"
+            "$APKSIGNER" sign \
+              --ks release.jks \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-pass "pass:$ANDROID_STORE_PASSWORD" \
+              --key-pass "pass:$ANDROID_KEY_PASSWORD" \
+              "$apk"
+            "$APKSIGNER" verify --verbose "$apk" | head -n 5
+          done
+          rm -f release.jks
+
       - name: Upload Android Artifacts
         uses: actions/upload-artifact@v4
         with:
