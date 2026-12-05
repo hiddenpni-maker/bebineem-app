@@ -45,10 +45,14 @@ jobs:
           flutter create --platforms=android --org=ir.bebineem --project-name=bebineem .
           rm -f test/widget_test.dart
           flutter pub get
-          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
           if [ -f ../assets/app_icon.png ]; then
-            cp ../assets/app_icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              mkdir -p "android/app/src/main/res/$d"
+              cp ../assets/app_icon.png "android/app/src/main/res/$d/ic_launcher.png"
+            done
           fi
+          sed -i 's/android:label="bebineem"/android:label="ببینیم"/' android/app/src/main/AndroidManifest.xml
           # Ensure INTERNET permission is present in AndroidManifest.xml
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
