@@ -405,6 +405,7 @@ class _BebineemPlayerState extends State<BebineemPlayer> {
   }
 
   void _openTracksAndSubSheet(AppStrings s) {
+    final audioDevices = _player.state.audioDevices;
     final audioTracks = _player.state.tracks.audio
         .where((t) => t.id != 'auto' && t.id != 'no')
         .toList();
@@ -448,6 +449,47 @@ class _BebineemPlayerState extends State<BebineemPlayer> {
                     },
                   ),
                 ),
+                const Divider(color: Color(0xFF23293A)),
+                Text(
+                  s.fa ? '🔊 خروجی صدا (بلندگو / هدفون / باند دوم)' : '🔊 Audio Output Device',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (audioDevices.isEmpty)
+                  Text(
+                    s.fa ? 'خروجی پیش‌فرض سیستم فعال است.' : 'System default output active.',
+                    style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: audioDevices.map((dev) {
+                      final selected = _player.state.audioDevice.name == dev.name;
+                      final label = dev.description.isNotEmpty
+                          ? dev.description
+                          : (dev.name == 'auto'
+                              ? (s.fa ? 'خودکار (پیش‌فرض)' : 'Auto')
+                              : dev.name);
+                      return ChoiceChip(
+                        label: Text(
+                          label,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        selected: selected,
+                        selectedColor: AppTheme.primary.withOpacity(0.28),
+                        onSelected: (_) async {
+                          await _player.setAudioDevice(dev);
+                          setSheetState(() {});
+                        },
+                      );
+                    }).toList(),
+                  ),
+                const SizedBox(height: 14),
                 const Divider(color: Color(0xFF23293A)),
                 Text(
                   s.audioTracksTitle,

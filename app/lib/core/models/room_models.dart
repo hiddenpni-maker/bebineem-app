@@ -100,6 +100,7 @@ class ParticipantModel {
   final String name;
   final bool isHost;
   final bool isBuffering;
+  final bool isMutedByHost;
   final double? localDurationSec;
   final bool durationMismatch;
 
@@ -108,6 +109,7 @@ class ParticipantModel {
     required this.name,
     required this.isHost,
     required this.isBuffering,
+    this.isMutedByHost = false,
     this.localDurationSec,
     required this.durationMismatch,
   });
@@ -130,6 +132,9 @@ class ChatMessageModel {
   final String senderName;
   final String text;
   final int sentAtMs;
+  final String? audioBase64;
+  final String? audioMime;
+  final int? durationSec;
 
   const ChatMessageModel({
     required this.id,
@@ -137,6 +142,9 @@ class ChatMessageModel {
     required this.senderName,
     required this.text,
     required this.sentAtMs,
+    this.audioBase64,
+    this.audioMime,
+    this.durationSec,
   });
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
@@ -347,6 +355,7 @@ class RoomStateModel {
   final String hostId;
   final bool hostOnlyControl;
   final bool requireApproval;
+  final bool chatLocked;
   final MediaSourceModel media;
   final PlaybackStateModel playback;
   final SubtitleModel? subtitle;
@@ -362,6 +371,7 @@ class RoomStateModel {
     required this.hostId,
     required this.hostOnlyControl,
     this.requireApproval = false,
+    this.chatLocked = false,
     required this.media,
     required this.playback,
     required this.subtitle,

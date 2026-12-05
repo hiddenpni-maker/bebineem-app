@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/models/room_models.dart';
 import '../../core/services/local_stream_server.dart';
@@ -69,6 +68,56 @@ class _RoomScreenState extends State<RoomScreen> {
   void _onRoomUpdate() {
     if (!mounted) return;
     setState(() {});
+  }
+
+  Future<void> _confirmAndLeaveRoom(AppStrings s) async {
+    final isHost = widget.socketService.isHost;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: Text(
+          isHost
+              ? (s.fa ? '🚪 بستن اتاق برای همه؟' : '🚪 Close room for everyone?')
+              : (s.fa ? 'خروج از اتاق؟' : 'Leave room?'),
+        ),
+        content: Text(
+          isHost
+              ? (s.fa
+                  ? 'چون میزبان اتاق هستید، با خروج شما اتاق برای همه بسته می‌شود.'
+                  : 'As host, leaving will close the room for all participants.')
+              : (s.fa
+                  ? 'مطمئن هستید می‌خواهید از این اتاق خارج شوید؟'
+                  : 'Are you sure you want to leave this room?'),
+          style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.cancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isHost ? AppTheme.accent : AppTheme.primary,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              isHost
+                  ? (s.fa ? 'بله، اتاق بسته شود' : 'Close Room')
+                  : (s.fa ? 'خروج' : 'Leave'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      if (isHost) {
+        widget.socketService.closeRoom();
+      } else {
+        widget.socketService.leaveRoom();
+      }
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _toggleFullscreen() async {
@@ -291,12 +340,36 @@ class _RoomScreenState extends State<RoomScreen> {
               orElse: () => null,
             );
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_isFullscreen) {
+          _toggleFullscreen();
+        } else {
+          _confirmAndLeaveRoom(s);
+        }
+      },
+      child: Scaffold(
       appBar: _isFullscreen
           ? null
           : AppBar(
               backgroundColor: AppTheme.surface,
-              titleSpacing: 8,
+              titleSpacing: 4,
+              leading: IconButton(
+                onPressed: () => _confirmAndLeaveRoom(s),
+                icon: Icon(
+                  widget.socketService.isHost
+                      ? Icons.exit_to_app_rounded
+                      : Icons.logout_rounded,
+                  color: widget.socketService.isHost
+                      ? AppTheme.accent
+                      : Colors.white,
+                ),
+                tooltip: widget.socketService.isHost
+                    ? (s.fa ? 'بستن اتاق برای همه' : 'Close room')
+                    : (s.fa ? 'خروج از اتاق' : 'Leave room'),
+              ),
               title: isWide
                   ? Row(
                       children: [
@@ -352,14 +425,20 @@ class _RoomScreenState extends State<RoomScreen> {
                           ),
                         ),
                       ],
-                      IconButton(
-                        onPressed: () => _openVoiceChatHelper(room.code, s),
-                        icon: Icon(
-                          Icons.mic_rounded,
-                          color: room.voiceParticipants.isNotEmpty ? AppTheme.success : null,
+                      if (widget.socketService.isHost)
+                        IconButton(
+                          onPressed: () =>
+                              widget.socketService.setChatLocked(!room.chatLocked),
+                          icon: Icon(
+                            room.chatLocked
+                                ? Icons.comments_disabled_rounded
+                                : Icons.forum_outlined,
+                            color: room.chatLocked ? AppTheme.accent : null,
+                          ),
+                          tooltip: room.chatLocked
+                              ? (s.fa ? 'باز کردن چت اتاق' : 'Unlock chat')
+                              : (s.fa ? 'بستن چت اتاق برای مهمان‌ها' : 'Lock chat'),
                         ),
-                        tooltip: s.fa ? 'ویس چت (بدون فیلترشکن)' : 'Voice Chat',
-                      ),
                       IconButton(
                         onPressed: _pickLocalVideoFile,
                         icon: const Icon(Icons.folder_open),
@@ -406,13 +485,9 @@ class _RoomScreenState extends State<RoomScreen> {
                     ]
                   : [
                       IconButton(
-                        onPressed: () => _openVoiceChatHelper(room.code, s),
-                        icon: Icon(
-                          Icons.mic_rounded,
-                          size: 21,
-                          color: room.voiceParticipants.isNotEmpty ? AppTheme.success : null,
-                        ),
-                        tooltip: s.fa ? 'ویس چت' : 'Voice Chat',
+                        onPressed: () => _openParticipantsSheet(room, s),
+                        icon: const Icon(Icons.group_rounded, size: 21),
+                        tooltip: s.fa ? 'اعضای اتاق و مدیریت' : 'Participants',
                       ),
                       IconButton(
                         onPressed: () => setState(() => _showChat = !_showChat),
@@ -448,6 +523,12 @@ class _RoomScreenState extends State<RoomScreen> {
                               break;
                             case 'approval':
                               widget.socketService.setRequireApproval(!room.requireApproval);
+                              break;
+                            case 'chat_lock':
+                              widget.socketService.setChatLocked(!room.chatLocked);
+                              break;
+                            case 'leave':
+                              _confirmAndLeaveRoom(s);
                               break;
                             case 'participants':
                               _openParticipantsSheet(room, s);
@@ -492,6 +573,12 @@ class _RoomScreenState extends State<RoomScreen> {
                                   : (s.fa ? '🔒 فعال‌کردن تأیید ورود مهمان' : '🔒 Require Join Approval')),
                             ),
                             PopupMenuItem(
+                              value: 'chat_lock',
+                              child: Text(room.chatLocked
+                                  ? (s.fa ? '💬 باز کردن چت اتاق' : '💬 Unlock chat')
+                                  : (s.fa ? '🔒 بستن چت برای مهمان‌ها' : '🔒 Lock chat')),
+                            ),
+                            PopupMenuItem(
                               value: 'host_only',
                               child: Text(room.hostOnlyControl
                                   ? (s.fa ? '🔓 کنترل پخش برای همه' : '🔓 Everyone can control')
@@ -501,6 +588,15 @@ class _RoomScreenState extends State<RoomScreen> {
                           PopupMenuItem(
                             value: 'guide',
                             child: Text(s.fa ? '❓ راهنمای تصویری' : '❓ Visual Guide'),
+                          ),
+                          PopupMenuItem(
+                            value: 'leave',
+                            child: Text(
+                              widget.socketService.isHost
+                                  ? (s.fa ? '🚪 بستن اتاق برای همه' : '🚪 Close room')
+                                  : (s.fa ? '🚪 خروج از اتاق' : '🚪 Leave room'),
+                              style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w700),
+                            ),
                           ),
                         ],
                       ),
@@ -721,6 +817,7 @@ class _RoomScreenState extends State<RoomScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -784,37 +881,6 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
-  Future<void> _openVoiceChatHelper(String roomCode, AppStrings s) async {
-    final uri = Uri.parse('https://hiddenpni-maker.github.io/bebineem-app/#room=$roomCode');
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surface,
-        title: Text(s.fa ? '🎙️ ویس چت زنده (بدون فیلترشکن)' : '🎙️ Live Voice Chat'),
-        content: Text(
-          s.fa
-              ? 'برای صحبت زنده بدون نیاز به فیلترشکن با اعضای این اتاق، می‌تونی همین اتاق ($roomCode) رو در مرورگر باز کنی و دکمه «🎙️ ویس چت» رو بزنی (میکروفون و صدا روی پورت امن کار می‌کنه).'
-              : 'Open this room ($roomCode) in your browser to join VPN-free live voice chat.',
-          style: const TextStyle(fontSize: 13, height: 1.6),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(s.cancel),
-          ),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.pop(ctx);
-              launchUrl(uri, mode: LaunchMode.externalApplication);
-            },
-            icon: const Icon(Icons.mic_rounded, size: 18),
-            label: Text(s.fa ? 'باز کردن ویس چت' : 'Open Voice Chat'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _openParticipantsSheet(RoomStateModel room, AppStrings s) {
     final isHost = widget.socketService.isHost;
     final myId = widget.socketService.socketId;
@@ -868,16 +934,43 @@ class _RoomScreenState extends State<RoomScreen> {
                           style: const TextStyle(fontSize: 11, color: AppTheme.primary))
                       : null,
                   trailing: (isHost && p.id != myId)
-                      ? TextButton.icon(
-                          onPressed: () {
-                            widget.socketService.kickParticipant(p.id);
-                            Navigator.pop(ctx);
-                          },
-                          icon: const Icon(Icons.person_remove_rounded, size: 16, color: AppTheme.accent),
-                          label: Text(
-                            s.fa ? 'اخراج' : 'Kick',
-                            style: const TextStyle(color: AppTheme.accent, fontSize: 12),
-                          ),
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: () {
+                                widget.socketService.setUserMutedByHost(
+                                  p.id,
+                                  !p.isMutedByHost,
+                                );
+                                Navigator.pop(ctx);
+                              },
+                              icon: Icon(
+                                p.isMutedByHost
+                                    ? Icons.volume_off_rounded
+                                    : Icons.mic_off_outlined,
+                                size: 20,
+                                color: p.isMutedByHost
+                                    ? AppTheme.warning
+                                    : AppTheme.textSecondary,
+                              ),
+                              tooltip: p.isMutedByHost
+                                  ? (s.fa ? 'برداشتن میوت' : 'Unmute')
+                                  : (s.fa ? 'میوت کردن کاربر' : 'Mute user'),
+                            ),
+                            IconButton(
+                              onPressed: () {
+                                widget.socketService.kickParticipant(p.id);
+                                Navigator.pop(ctx);
+                              },
+                              icon: const Icon(
+                                Icons.person_remove_rounded,
+                                size: 20,
+                                color: AppTheme.accent,
+                              ),
+                              tooltip: s.fa ? 'اخراج از اتاق' : 'Kick',
+                            ),
+                          ],
                         )
                       : null,
                 );

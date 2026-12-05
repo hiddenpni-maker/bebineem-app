@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:media_kit/media_kit.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/models/room_models.dart';
@@ -43,6 +47,32 @@ class _ChatPanelState extends State<ChatPanel> {
     return '$hh:$mm';
   }
 
+  Future<void> _togglePlayVoiceNote(ChatMessageModel msg) async {
+    if (msg.audioBase64 == null || msg.audioBase64!.isEmpty) return;
+    if (_playingVoiceId == msg.id) {
+      await _voicePlayer?.stop();
+      if (mounted) setState(() => _playingVoiceId = null);
+      return;
+    }
+    try {
+      _voicePlayer ??= Player();
+      final bytes = base64Decode(msg.audioBase64!);
+      final dir = await getTemporaryDirectory();
+      final ext = (msg.audioMime ?? '').contains('ogg') ? 'ogg' : 'webm';
+      final file = File('${dir.path}${Platform.pathSeparator}vn_${msg.id}.$ext');
+      await file.writeAsBytes(bytes, flush: true);
+      if (mounted) setState(() => _playingVoiceId = msg.id);
+      await _voicePlayer!.open(Media(file.path), play: true);
+      _voicePlayer!.stream.completed.first.then((_) {
+        if (mounted && _playingVoiceId == msg.id) {
+          setState(() => _playingVoiceId = null);
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _playingVoiceId = null);
+    }
+  }
+
   static const List<String> _reactions = [
     '😂',
     '😮',
@@ -63,6 +93,8 @@ class _ChatPanelState extends State<ChatPanel> {
   Timer? _typingClearTimer;
   Timer? _localTypingThrottle;
   bool _isLocalTyping = false;
+  Player? _voicePlayer;
+  String? _playingVoiceId;
 
   @override
   void initState() {
@@ -246,6 +278,7 @@ class _ChatPanelState extends State<ChatPanel> {
     _typingSub?.cancel();
     _typingClearTimer?.cancel();
     _localTypingThrottle?.cancel();
+    _voicePlayer?.dispose();
     _msgController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -467,7 +500,42 @@ class _ChatPanelState extends State<ChatPanel> {
                               ],
                             ),
                             const SizedBox(height: 3),
-                            Text(msg.text, style: const TextStyle(fontSize: 13)),
+                            if (msg.audioBase64 != null && msg.audioBase64!.isNotEmpty)
+                              InkWell(
+                                onTap: () => _togglePlayVoiceNote(msg),
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primary.withOpacity(0.16),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        _playingVoiceId == msg.id
+                                            ? Icons.stop_circle_rounded
+                                            : Icons.play_circle_fill_rounded,
+                                        color: AppTheme.primary,
+                                        size: 22,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          s.fa
+                                              ? 'پیام صوتی (${msg.durationSec ?? 1} ثانیه)'
+                                              : 'Voice note (${msg.durationSec ?? 1}s)',
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            else
+                              Text(msg.text, style: const TextStyle(fontSize: 13)),
                           ],
                         ),
                       ),
@@ -516,7 +584,20 @@ class _ChatPanelState extends State<ChatPanel> {
           child: Row(
             children: [
               Expanded(
-                child: TextField(
+                child: (room != null && room.chatLocked && !widget.socketService.isHost)
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceElevated,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF2B3245)),
+                        ),
+                        child: Text(
+                          s.fa ? '🔒 چت توسط میزبان بسته شده است' : '🔒 Chat locked by host',
+                          style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                        ),
+                      )
+                    : TextField(
                   controller: _msgController,
                   onChanged: _onTextChanged,
                   textInputAction: TextInputAction.send,

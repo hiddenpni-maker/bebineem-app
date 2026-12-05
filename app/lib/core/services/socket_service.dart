@@ -476,6 +476,26 @@ class SocketService extends ChangeNotifier {
     _socket?.emit('room:cancel_join');
   }
 
+  void setChatLocked(bool chatLocked) {
+    _socket?.emit('room:set_chat_locked', {'chatLocked': chatLocked});
+  }
+
+  void setUserMutedByHost(String targetId, bool muted) {
+    _socket?.emit('room:mute_user', {'targetId': targetId, 'muted': muted});
+  }
+
+  void sendVoiceMessage({
+    required String audioBase64,
+    required String audioMime,
+    required int durationSec,
+  }) {
+    _socket?.emit('chat:voice', {
+      'audioBase64': audioBase64,
+      'audioMime': audioMime,
+      'durationSec': durationSec,
+    });
+  }
+
   void setRequireApproval(bool requireApproval) {
     _socket?.emit('room:set_approval_mode', {'requireApproval': requireApproval});
   }

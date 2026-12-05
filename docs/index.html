@@ -419,7 +419,7 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.7.0</span>
+      <span class="badge">Web v2.8.0</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
@@ -615,6 +615,9 @@
           <label id="requireApprovalWrap" class="btn btn-outline btn-sm hidden" style="cursor:pointer;" title="کاربران جدید فقط با اجازه شما وارد اتاق شوند">
             <input type="checkbox" id="requireApprovalChk" /> 🔒 تأیید ورود
           </label>
+          <label id="chatLockedWrap" class="btn btn-outline btn-sm hidden" style="cursor:pointer;" title="بستن چت و پیام صوتی برای مهمان‌ها">
+            <input type="checkbox" id="chatLockedChk" /> 💬🔒 بستن چت
+          </label>
           <button id="pickLocalBtn" class="btn btn-outline btn-sm" type="button">📂 انتخاب فیلم</button>
           <button id="directUrlBtn" class="btn btn-outline btn-sm" type="button">🔗 لینک مستقیم</button>
           <button id="pickSubBtn" class="btn btn-outline btn-sm" type="button">💬 زیرنویس .srt</button>
@@ -623,6 +626,8 @@
           <button id="stopLiveBtn" class="btn btn-danger btn-sm hidden" type="button">⏹️ توقف پخش زنده</button>
           <button id="voiceJoinBtn" class="btn btn-outline btn-sm" type="button" title="ویس چت زنده بدون نیاز به فیلترشکن">🎙️ ویس چت</button>
           <button id="voiceMuteBtn" class="btn btn-outline btn-sm hidden" type="button" title="قطع/وصل میکروفون">🎤 میکروفون باز</button>
+          <button id="voicePttBtn" class="btn btn-primary btn-sm hidden" type="button" title="نگه‌دار و صحبت کن (بدون برگشت صدا)">🗣️ نگه‌دار و حرف بزن</button>
+          <select id="audioOutputSelect" class="btn btn-outline btn-sm hidden" title="انتخاب خروجی صدا (بلندگو / هدفون / باند دیگر)" style="max-width:155px;background:var(--surface-2);color:var(--text);"></select>
           <span id="voiceCountBadge" class="badge hidden" style="border-color:rgba(46,213,115,0.5);color:#7bed9f;">🎙️ 0</span>
           <button id="cinemaBtn" class="btn btn-outline btn-sm" type="button" title="تاریک کردن اطراف برای تمرکز روی فیلم">🌙 سینما</button>
           <button id="countdownBtn" class="btn btn-outline btn-sm" type="button">⏱️ ۳-۲-۱</button>
@@ -720,8 +725,9 @@
         <div class="panel-body" id="chatMessages"></div>
         <div class="typing-bar" id="typingBar"></div>
         <form class="chat-form" id="chatForm">
+          <button id="voiceNoteBtn" class="btn btn-outline btn-sm" type="button" title="ضبط و ارسال پیام صوتی (ویس داخل چت)">🎤</button>
           <input id="chatInput" class="input" type="text" placeholder="یه چیزی بنویس..." autocomplete="off" />
-          <button class="btn btn-primary btn-sm" type="submit">ارسال</button>
+          <button id="chatSendBtn" class="btn btn-primary btn-sm" type="submit">ارسال</button>
         </form>
       </div>
 
@@ -860,7 +866,7 @@
     const RELEASES_PAGE = 'https://github.com/hiddenpni-maker/bebineem-app/releases/latest';
     let APK_URL = RELEASES_PAGE;
     let WIN_URL = RELEASES_PAGE;
-    let LATEST_TAG = 'v2.7.0';
+    let LATEST_TAG = 'v2.8.0';
     const DEFAULT_SERVER = 'https://bebineem-production.up.railway.app';
 
     const _urlParams = new URLSearchParams(location.search);
@@ -1359,6 +1365,24 @@
       $('hostOnlyChk').checked = !!currentRoom.hostOnlyControl;
       $('requireApprovalWrap').classList.toggle('hidden', !isHost);
       $('requireApprovalChk').checked = !!currentRoom.requireApproval;
+      $('chatLockedWrap').classList.toggle('hidden', !isHost);
+      $('chatLockedChk').checked = !!currentRoom.chatLocked;
+      const myPart = (currentRoom.participants || []).find((p) => socket && p.id === socket.id);
+      const chatBlocked = Boolean(currentRoom.chatLocked && !isHost);
+      const mutedByHost = Boolean(myPart && myPart.isMutedByHost);
+      $('chatInput').disabled = chatBlocked;
+      $('chatSendBtn').disabled = chatBlocked;
+      $('voiceNoteBtn').disabled = chatBlocked || mutedByHost;
+      $('chatInput').placeholder = chatBlocked ? '🔒 چت توسط میزبان بسته شده است' : 'یه چیزی بنویس...';
+      if ($('fsChatInput')) {
+        $('fsChatInput').disabled = chatBlocked;
+        $('fsChatInput').placeholder = chatBlocked ? '🔒 چت بسته شده است' : 'پیام بفرست...';
+      }
+      if (mutedByHost && typeof voiceJoined !== 'undefined' && voiceJoined && !voiceMuted) {
+        voiceMuted = true;
+        if (typeof stopVoiceRecorderOnly === 'function') stopVoiceRecorderOnly();
+        if (typeof renderVoiceUi === 'function') renderVoiceUi();
+      }
 
       if (isHost) {
         $('leaveBtn').textContent = '🚪 بستن اتاق';
@@ -1424,7 +1448,10 @@
       const markup = msgs.map((m) => {
         const me = socket && m.senderId === socket.id;
         const t = fmtMsgTime(m.sentAtMs);
-        return `<div class="msg ${me ? 'me' : ''}"><div class="msg-head"><span class="msg-author">${escapeHtml(m.senderName)}</span><span class="msg-time">${t}</span></div><div>${escapeHtml(m.text)}</div></div>`;
+        const bodyHtml = m.audioBase64
+          ? `<div style="display:flex;flex-direction:column;gap:4px;"><span style="font-size:11px;color:var(--muted);">🎤 پیام صوتی (${Number(m.durationSec || 1)} ثانیه)</span><audio controls preload="none" style="height:30px;max-width:210px;" src="data:${escapeHtml(m.audioMime || 'audio/webm')};base64,${m.audioBase64}"></audio></div>`
+          : `<div>${escapeHtml(m.text)}</div>`;
+        return `<div class="msg ${me ? 'me' : ''}"><div class="msg-head"><span class="msg-author">${escapeHtml(m.senderName)}</span><span class="msg-time">${t}</span></div>${bodyHtml}</div>`;
       }).join('');
       box.innerHTML = markup;
       box.scrollTop = box.scrollHeight;
@@ -2021,7 +2048,7 @@
       const isHost = socket && currentRoom.hostId === socket.id;
       box.innerHTML = currentRoom.participants.map((p) => {
         const kickBtn = (isHost && !p.isHost)
-          ? `<button class="btn btn-danger btn-sm" type="button" onclick="window.kickUser('${p.id}')">اخراج</button>`
+          ? `<div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" type="button" onclick="window.toggleMuteUser('${p.id}', ${!p.isMutedByHost})">${p.isMutedByHost ? '🔊 آن‌میوت' : '🔇 میوت'}</button><button class="btn btn-danger btn-sm" type="button" onclick="window.kickUser('${p.id}')">اخراج</button></div>`
           : '';
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(255,255,255,0.04);border-radius:10px;">
           <span>${p.isHost ? '👑 ' : '👤 '}${escapeHtml(p.name)}</span>
@@ -2033,6 +2060,7 @@
     window.approveJoinReq = (targetId) => socket && socket.emit('room:approve_join', { targetId });
     window.rejectJoinReq = (targetId) => socket && socket.emit('room:reject_join', { targetId });
     window.kickUser = (targetId) => socket && socket.emit('room:kick', { targetId });
+    window.toggleMuteUser = (targetId, muted) => socket && socket.emit('room:mute_user', { targetId, muted });
 
     $('participantsPill').onclick = () => {
       if (!currentRoom) return;
@@ -2314,11 +2342,11 @@
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
         voiceJoined = true;
-        voiceMuted = false;
+        voiceMuted = true;
         socket.emit('voice:join');
-        startVoiceRecorder();
+        socket.emit('voice:mute', { muted: true });
         renderVoiceUi();
-        showToast('🎙️ وارد ویس چت شدی (بدون نیاز به فیلترشکن)!');
+        showToast('🎙️ به صدای اتاق وصل شدی! برای صحبت بدون اکو دکمه «نگه‌دار و حرف بزن» رو بزن یا میکروفون رو باز کن.');
       } catch (err) {
         showToast('اجازه دسترسی به میکروفون داده نشد.');
       }
@@ -2371,6 +2399,9 @@
           flushVoiceQueue(entry);
         } catch (_) {}
       });
+      if (selectedAudioSinkId && typeof audio.setSinkId === 'function') {
+        audio.setSinkId(selectedAudioSinkId).catch(() => {});
+      }
       remoteVoicePlayers.set(senderId, entry);
       audio.play().catch(() => {});
       return entry;
@@ -2390,6 +2421,7 @@
     }
 
     function handleIncomingVoiceChunk(evt) {
+      if (socket && evt.senderId === socket.id) return;
       const mime = evt.mimeType || 'audio/webm;codecs=opus';
       if (evt.isInit) removeRemoteVoicePlayer(evt.senderId);
       const entry = ensureRemoteVoicePlayer(evt.senderId, mime);
@@ -2425,6 +2457,142 @@
       else startVoiceRecorder();
       renderVoiceUi();
     };
+
+    // --- v2.8.0: Chat Lock, Audio Output Switcher (Speaker/Headphone), Echo-Free Push-to-Talk & In-Chat Voice Notes ---
+    $('chatLockedChk').onchange = (e) => {
+      if (socket && socket.connected) {
+        socket.emit('room:set_chat_locked', { chatLocked: e.target.checked });
+      }
+    };
+
+    let selectedAudioSinkId = '';
+    async function populateAudioOutputs() {
+      const sel = $('audioOutputSelect');
+      if (!sel || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const outs = devices.filter((d) => d.kind === 'audiooutput');
+        if (outs.length === 0) return;
+        sel.innerHTML = outs.map((d, i) => `<option value="${escapeHtml(d.deviceId)}">🔊 ${escapeHtml(d.label || ('خروجی صدا ' + (i + 1)))}</option>`).join('');
+        sel.classList.remove('hidden');
+        if (selectedAudioSinkId) sel.value = selectedAudioSinkId;
+      } catch (_) {}
+    }
+
+    async function applyAudioOutputSink(sinkId) {
+      selectedAudioSinkId = sinkId || '';
+      if (videoEl && typeof videoEl.setSinkId === 'function' && selectedAudioSinkId) {
+        try { await videoEl.setSinkId(selectedAudioSinkId); } catch (_) {}
+      }
+      for (const entry of remoteVoicePlayers.values()) {
+        if (entry.audio && typeof entry.audio.setSinkId === 'function' && selectedAudioSinkId) {
+          try { await entry.audio.setSinkId(selectedAudioSinkId); } catch (_) {}
+        }
+      }
+    }
+    $('audioOutputSelect').onchange = (e) => {
+      applyAudioOutputSink(e.target.value);
+      showToast('🔊 خروجی صدا تغییر کرد!');
+    };
+    populateAudioOutputs();
+
+    // Push-to-Talk button (prevents speaker-to-mic echo!)
+    const pttBtn = $('voicePttBtn');
+    let pttTalking = false;
+    function startPttTalk() {
+      if (!voiceJoined || pttTalking) return;
+      const myPart = (currentRoom && currentRoom.participants || []).find((p) => socket && p.id === socket.id);
+      if (myPart && myPart.isMutedByHost) return showToast('🔇 شما توسط میزبان میوت شده‌اید.');
+      pttTalking = true;
+      voiceMuted = false;
+      if (socket && socket.connected) socket.emit('voice:mute', { muted: false });
+      startVoiceRecorder();
+      pttBtn.textContent = '🔴 در حال صحبت...';
+      renderVoiceUi();
+    }
+    function stopPttTalk() {
+      if (!pttTalking) return;
+      pttTalking = false;
+      voiceMuted = true;
+      stopVoiceRecorderOnly();
+      if (socket && socket.connected) socket.emit('voice:mute', { muted: true });
+      pttBtn.textContent = '🗣️ نگه‌دار و حرف بزن';
+      renderVoiceUi();
+    }
+    pttBtn.addEventListener('mousedown', startPttTalk);
+    pttBtn.addEventListener('mouseup', stopPttTalk);
+    pttBtn.addEventListener('mouseleave', stopPttTalk);
+    pttBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startPttTalk(); }, { passive: false });
+    pttBtn.addEventListener('touchend', stopPttTalk);
+
+    // Override joinVoiceChat to start muted in Push-to-Talk mode by default (ZERO echo!) & refresh audio outputs
+    const _origRenderVoiceUi = renderVoiceUi;
+    renderVoiceUi = function () {
+      _origRenderVoiceUi();
+      $('voicePttBtn').classList.toggle('hidden', !voiceJoined);
+      if (voiceJoined) populateAudioOutputs();
+    };
+
+    // In-Chat Voice Note Recorder (🎤 پیام صوتی داخل چت مثل تلگرام)
+    let vnRecorder = null;
+    let vnStream = null;
+    let vnChunks = [];
+    let vnStartedAt = 0;
+    let vnTimer = null;
+
+    async function toggleVoiceNoteRecording() {
+      const btn = $('voiceNoteBtn');
+      if (vnRecorder && vnRecorder.state === 'recording') {
+        vnRecorder.stop();
+        return;
+      }
+      if (!socket || !socket.connected || !currentRoom) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return showToast('مرورگر از ضبط صدا پشتیبانی نمی‌کنه.');
+      }
+      try {
+        vnStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        const mime = pickVoiceMime() || 'audio/webm';
+        vnChunks = [];
+        vnStartedAt = Date.now();
+        vnRecorder = new MediaRecorder(vnStream, { mimeType: mime, audioBitsPerSecond: 20000 });
+        vnRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) vnChunks.push(e.data); };
+        vnRecorder.onstop = async () => {
+          clearInterval(vnTimer);
+          btn.textContent = '🎤';
+          btn.classList.remove('btn-danger');
+          const durationSec = Math.max(1, Math.round((Date.now() - vnStartedAt) / 1000));
+          if (vnStream) { vnStream.getTracks().forEach((t) => t.stop()); vnStream = null; }
+          const blob = new Blob(vnChunks, { type: mime });
+          vnChunks = [];
+          if (blob.size < 300) return;
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const res = String(reader.result || '');
+            const b64 = res.includes(',') ? res.split(',')[1] : '';
+            if (b64 && socket && socket.connected) {
+              socket.emit('chat:voice', { audioBase64: b64, audioMime: mime, durationSec });
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+        vnRecorder.start();
+        btn.classList.add('btn-danger');
+        btn.textContent = '⏹️ 0s';
+        vnTimer = setInterval(() => {
+          const sec = Math.round((Date.now() - vnStartedAt) / 1000);
+          btn.textContent = `⏹️ ${sec}s`;
+          if (sec >= 18 && vnRecorder && vnRecorder.state === 'recording') {
+            vnRecorder.stop();
+          }
+        }, 500);
+      } catch (_) {
+        showToast('اجازه دسترسی به میکروفون داده نشد.');
+      }
+    }
+    $('voiceNoteBtn').onclick = toggleVoiceNoteRecording;
   </script>
 </body>
 </html>

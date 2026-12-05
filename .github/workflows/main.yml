@@ -9,7 +9,7 @@ on:
       release_tag:
         description: 'Release Tag (e.g. v2.6.0)'
         required: true
-        default: 'v2.7.0'
+        default: 'v2.8.0'
 
 permissions:
   contents: write
@@ -52,7 +52,6 @@ jobs:
               cp ../assets/app_icon.png "android/app/src/main/res/$d/ic_launcher.png"
             done
           fi
-          sed -i 's/android:label="bebineem"/android:label="ببینیم"/' android/app/src/main/AndroidManifest.xml
           # Ensure INTERNET permission is present in AndroidManifest.xml
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
