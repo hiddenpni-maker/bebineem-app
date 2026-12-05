@@ -77,8 +77,7 @@ class RemoteConfigService {
       final rawBody = (json['body'] as String? ?? '').trim();
       final notes = rawBody.isNotEmpty
           ? rawBody
-              .split('
-')
+              .split('\n')
               .map((l) => l.replaceFirst(RegExp(r'^[-*•]\s*'), '').trim())
               .where((l) => l.isNotEmpty)
               .take(5)

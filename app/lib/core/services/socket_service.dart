@@ -36,6 +36,14 @@ class SocketService extends ChangeNotifier {
       StreamController<TypingEventModel>.broadcast();
   final StreamController<String> _errorMessages =
       StreamController<String>.broadcast();
+  final StreamController<String> _roomClosedController =
+      StreamController<String>.broadcast();
+  final StreamController<RoomStateModel> _joinApprovedController =
+      StreamController<RoomStateModel>.broadcast();
+  final StreamController<String> _joinRejectedController =
+      StreamController<String>.broadcast();
+  final StreamController<PendingJoinRequestModel> _joinRequestController =
+      StreamController<PendingJoinRequestModel>.broadcast();
 
   String get serverUrl => _serverUrl;
   List<String> get fallbackServers => _fallbackServers;
@@ -66,6 +74,10 @@ class SocketService extends ChangeNotifier {
   Stream<CountdownEventModel> get countdownUpdates => _countdownUpdates.stream;
   Stream<TypingEventModel> get typingUpdates => _typingUpdates.stream;
   Stream<String> get errorMessages => _errorMessages.stream;
+  Stream<String> get roomClosedEvents => _roomClosedController.stream;
+  Stream<RoomStateModel> get joinApprovedEvents => _joinApprovedController.stream;
+  Stream<String> get joinRejectedEvents => _joinRejectedController.stream;
+  Stream<PendingJoinRequestModel> get joinRequestEvents => _joinRequestController.stream;
 
   Future<void> loadSavedSettings() async {
     final prefs = await SharedPreferences.getInstance();
@@ -603,6 +615,10 @@ class SocketService extends ChangeNotifier {
     _countdownUpdates.close();
     _typingUpdates.close();
     _errorMessages.close();
+    _roomClosedController.close();
+    _joinApprovedController.close();
+    _joinRejectedController.close();
+    _joinRequestController.close();
     super.dispose();
   }
 }

@@ -111,11 +111,9 @@ class _VisualModesTab extends StatelessWidget {
             rightLabel: fa ? 'تماشای زنده دوستت' : 'Friend watches live',
             title: fa ? '🖥️ پخش روی Wi-Fi یا اسکرین‌شیر چطوریه؟' : '🖥️ How Wi-Fi / Screen Share works',
             body: fa
-                ? '• تو یه خونه هستید: دکمه «اشتراک فایل در Wi-Fi» رو بزن تا فیلم مستقیم برای دوستت پخش بشه.
-'
+                ? '• تو یه خونه هستید: دکمه «اشتراک فایل در Wi-Fi» رو بزن تا فیلم مستقیم برای دوستت پخش بشه.\n'
                     '• دو تا شهر مختلف هستید: تو نسخه وب ببینیم دکمه «پخش زنده پنجره فیلم» (اسکرین‌شیر با صدا) رو بزن؛ فیلم بدون فیلترشکن زنده برای دوستت پخش می‌شه و کنترل جلو/عقب کردنش دست میزبان تو پلیر خودشه!'
-                : '• Same Wi-Fi: Tap Wi-Fi Share to stream directly.
-'
+                : '• Same Wi-Fi: Tap Wi-Fi Share to stream directly.\n'
                     '• Different cities: Use Screen Share in the web app to stream live with sound (VPN-free).',
           ),
           const SizedBox(height: 10),
