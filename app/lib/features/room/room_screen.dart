@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/l10n/app_strings.dart';
@@ -36,6 +40,15 @@ class _RoomScreenState extends State<RoomScreen> {
   StreamSubscription<String>? _errorSub;
   StreamSubscription<String>? _closedSub;
   StreamSubscription<PendingJoinRequestModel>? _joinReqSub;
+  StreamSubscription<VoicePttEventModel>? _voicePttSub;
+  final AudioRecorder _pttRecorder = AudioRecorder();
+  Player? _pttPlayer;
+  bool _isTalkingPtt = false;
+  int _pttSec = 0;
+  Timer? _pttTimer;
+  String? _pttFilePath;
+  String? _activeSpeakerName;
+  Timer? _speakerClearTimer;
 
   @override
   void initState() {
@@ -63,6 +76,126 @@ class _RoomScreenState extends State<RoomScreen> {
         ),
       );
     });
+    _voicePttSub = widget.socketService.voicePttEvents.listen(_playIncomingVoicePtt);
+  }
+
+  Future<void> _playIncomingVoicePtt(VoicePttEventModel evt) async {
+    if (!mounted || evt.audioBase64.isEmpty) return;
+    if (evt.senderId == widget.socketService.socketId) return;
+    try {
+      _pttPlayer ??= Player();
+      final bytes = base64Decode(evt.audioBase64);
+      final dir = await getTemporaryDirectory();
+      final mime = evt.audioMime.toLowerCase();
+      final ext = (mime.contains('mp4') || mime.contains('m4a') || mime.contains('aac'))
+          ? 'm4a'
+          : (mime.contains('ogg') ? 'ogg' : 'webm');
+      final file = File('${dir.path}${Platform.pathSeparator}ptt_${DateTime.now().millisecondsSinceEpoch}.$ext');
+      await file.writeAsBytes(bytes, flush: true);
+      if (mounted) {
+        setState(() => _activeSpeakerName = evt.senderName);
+      }
+      _speakerClearTimer?.cancel();
+      _speakerClearTimer = Timer(Duration(seconds: evt.durationSec + 2), () {
+        if (mounted) setState(() => _activeSpeakerName = null);
+      });
+      await _pttPlayer!.open(Media(file.path), play: true);
+    } catch (_) {}
+  }
+
+  Future<void> _togglePttVoice(AppStrings s) async {
+    if (_isTalkingPtt) {
+      await _finishPttVoice(s);
+      return;
+    }
+    if (widget.socketService.isMutedByHost) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(s.fa ? '🔇 شما توسط میزبان میوت شده‌اید.' : '🔇 You are muted by host.'),
+            backgroundColor: AppTheme.accent,
+          ),
+        );
+      }
+      return;
+    }
+    try {
+      final permitted = await _pttRecorder.hasPermission();
+      if (!permitted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(s.fa ? 'دسترسی میکروفون داده نشد. لطفاً در تنظیمات اجازه بده.' : 'Microphone permission denied.'),
+              backgroundColor: AppTheme.accent,
+            ),
+          );
+        }
+        return;
+      }
+      final dir = await getTemporaryDirectory();
+      final path = '${dir.path}${Platform.pathSeparator}bebineem_ptt_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await _pttRecorder.start(
+        const RecordConfig(
+          encoder: AudioEncoder.aacLc,
+          bitRate: 32000,
+          sampleRate: 16000,
+          numChannels: 1,
+          echoCancel: true,
+          noiseSuppress: true,
+          autoGain: true,
+        ),
+        path: path,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isTalkingPtt = true;
+        _pttSec = 0;
+        _pttFilePath = path;
+      });
+      _pttTimer?.cancel();
+      _pttTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() => _pttSec += 1);
+        if (_pttSec >= 15) {
+          _finishPttVoice(s);
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isTalkingPtt = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(s.fa ? 'میکروفون در دسترس نیست.' : 'Microphone unavailable.'),
+            backgroundColor: AppTheme.accent,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _finishPttVoice(AppStrings s) async {
+    _pttTimer?.cancel();
+    _pttTimer = null;
+    final dur = _pttSec < 1 ? 1 : _pttSec;
+    if (mounted) setState(() => _isTalkingPtt = false);
+    try {
+      final savedPath = await _pttRecorder.stop() ?? _pttFilePath;
+      if (savedPath == null) return;
+      final file = File(savedPath);
+      if (!await file.exists()) return;
+      final bytes = await file.readAsBytes();
+      try {
+        await file.delete();
+      } catch (_) {}
+      if (bytes.length < 250) return;
+      final b64 = base64Encode(bytes);
+      if (b64.length > 350000) return;
+      widget.socketService.sendVoicePtt(
+        audioBase64: b64,
+        audioMime: 'audio/mp4',
+        durationSec: dur,
+      );
+    } catch (_) {}
   }
 
   void _onRoomUpdate() {
@@ -318,6 +451,11 @@ class _RoomScreenState extends State<RoomScreen> {
     _errorSub?.cancel();
     _closedSub?.cancel();
     _joinReqSub?.cancel();
+    _voicePttSub?.cancel();
+    _pttTimer?.cancel();
+    _speakerClearTimer?.cancel();
+    _pttRecorder.dispose();
+    _pttPlayer?.dispose();
     widget.socketService.leaveRoom();
     super.dispose();
   }
@@ -474,6 +612,32 @@ class _RoomScreenState extends State<RoomScreen> {
                         icon: const Icon(Icons.help_outline_rounded),
                         tooltip: s.fa ? 'راهنمای استفاده' : 'Guide',
                       ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                        child: ElevatedButton.icon(
+                          onPressed: () => _togglePttVoice(s),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _isTalkingPtt
+                                ? AppTheme.accent
+                                : AppTheme.primary.withOpacity(0.22),
+                            foregroundColor: _isTalkingPtt
+                                ? Colors.white
+                                : AppTheme.primary,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            elevation: 0,
+                          ),
+                          icon: Icon(
+                            _isTalkingPtt ? Icons.stop_rounded : Icons.mic_rounded,
+                            size: 17,
+                          ),
+                          label: Text(
+                            _isTalkingPtt
+                                ? '${_pttSec}s'
+                                : (s.fa ? 'صحبت' : 'Talk'),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
                       IconButton(
                         onPressed: () => setState(() => _showChat = !_showChat),
                         icon: Icon(
@@ -485,9 +649,71 @@ class _RoomScreenState extends State<RoomScreen> {
                     ]
                   : [
                       IconButton(
+                        onPressed: () => _togglePttVoice(s),
+                        icon: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _isTalkingPtt
+                                ? AppTheme.accent
+                                : AppTheme.primary.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _isTalkingPtt ? Icons.stop_rounded : Icons.mic_rounded,
+                                size: 17,
+                                color: _isTalkingPtt ? Colors.white : AppTheme.primary,
+                              ),
+                              if (_isTalkingPtt) ...[
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${_pttSec}s',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        tooltip: _isTalkingPtt
+                            ? (s.fa ? 'توقف و ارسال صدا' : 'Stop & send')
+                            : (s.fa ? 'ویس چت (بزن و حرف بزن)' : 'Voice chat (Tap to talk)'),
+                      ),
+                      IconButton(
                         onPressed: () => _openParticipantsSheet(room, s),
                         icon: const Icon(Icons.group_rounded, size: 21),
                         tooltip: s.fa ? 'اعضای اتاق و مدیریت' : 'Participants',
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                        child: ElevatedButton.icon(
+                          onPressed: () => _togglePttVoice(s),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _isTalkingPtt
+                                ? AppTheme.accent
+                                : AppTheme.primary.withOpacity(0.22),
+                            foregroundColor: _isTalkingPtt
+                                ? Colors.white
+                                : AppTheme.primary,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            elevation: 0,
+                          ),
+                          icon: Icon(
+                            _isTalkingPtt ? Icons.stop_rounded : Icons.mic_rounded,
+                            size: 17,
+                          ),
+                          label: Text(
+                            _isTalkingPtt
+                                ? '${_pttSec}s'
+                                : (s.fa ? 'صحبت' : 'Talk'),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
+                        ),
                       ),
                       IconButton(
                         onPressed: () => setState(() => _showChat = !_showChat),
@@ -688,6 +914,38 @@ class _RoomScreenState extends State<RoomScreen> {
                         ),
                       );
                     }).toList(),
+                  ),
+                ),
+
+              if (_activeSpeakerName != null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppTheme.success.withOpacity(0.16),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.success.withOpacity(0.5)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.graphic_eq_rounded, color: AppTheme.success, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          s.fa
+                              ? '🎙️ $_activeSpeakerName در حال صحبت است...'
+                              : '🎙️ $_activeSpeakerName is speaking...',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.success,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 

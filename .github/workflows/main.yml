@@ -9,7 +9,7 @@ on:
       release_tag:
         description: 'Release Tag (e.g. v2.6.0)'
         required: true
-        default: 'v2.8.0'
+        default: 'v2.9.0'
 
 permissions:
   contents: write
@@ -60,6 +60,13 @@ jobs:
           if ! grep -q "android.permission.REQUEST_INSTALL_PACKAGES" "$MANIFEST"; then
             sed -i 's/<application/<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\/>\n    <application/' "$MANIFEST"
           fi
+          if ! grep -q "android.permission.RECORD_AUDIO" "$MANIFEST"; then
+            sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO"\/>\n    <application/' "$MANIFEST"
+          fi
+          if ! grep -q "android.permission.MODIFY_AUDIO_SETTINGS" "$MANIFEST"; then
+            sed -i 's/<application/<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"\/>\n    <application/' "$MANIFEST"
+          fi
+          sed -i 's/android:label="bebineem"/android:label="ببینیم"/' "$MANIFEST"
 
       - name: Static Analysis & Unit Tests
         working-directory: app
@@ -94,12 +101,7 @@ jobs:
             aligned="${apk%.apk}-aligned.apk"
             "$ZIPALIGN" -f -p 4 "$apk" "$aligned"
             mv "$aligned" "$apk"
-            "$APKSIGNER" sign \
-              --ks release.jks \
-              --ks-key-alias "$ANDROID_KEY_ALIAS" \
-              --ks-pass "pass:$ANDROID_STORE_PASSWORD" \
-              --key-pass "pass:$ANDROID_KEY_PASSWORD" \
-              "$apk"
+            "$APKSIGNER" sign               --ks release.jks               --ks-key-alias "$ANDROID_KEY_ALIAS"               --ks-pass "pass:$ANDROID_STORE_PASSWORD"               --key-pass "pass:$ANDROID_KEY_PASSWORD"               "$apk"
             "$APKSIGNER" verify --verbose "$apk" | head -n 5
           done
           rm -f release.jks
@@ -180,7 +182,7 @@ jobs:
           name: "ببینیم (Bebineem) ${{ steps.tag.outputs.TAG }}"
           body: |
             ### 🎬 تغییرات نسخه ${{ steps.tag.outputs.TAG }}
-            - 🎙️ **ویس چت زنده بدون فیلترشکن** (روی پورت امن ۴۴۳)
+            - 🎙️ **ویس چت و پیام صوتی کامل در اندروید، ویندوز و وب** (ضبط مستقیم با میکروفون، بدون اکو و بدون فیلترشکن)
             - 💬 **چت کنار ویدیو در حالت تمام‌صفحه** (شبیه Kick و YouTube Live) + **ساعت ارسال پیام‌ها**
             - 🛡️ **کنترل کامل میزبان**: تأیید ورود مهمان، اخراج (Kick) و بستن اتاق برای همه
             - 🦊 **آپدیتر درون‌برنامه‌ای مثل دیسکورد** (اتصال مستقیم به آخرین نسخه گیت‌هاب)

@@ -44,6 +44,8 @@ class SocketService extends ChangeNotifier {
       StreamController<String>.broadcast();
   final StreamController<PendingJoinRequestModel> _joinRequestController =
       StreamController<PendingJoinRequestModel>.broadcast();
+  final StreamController<VoicePttEventModel> _voicePttController =
+      StreamController<VoicePttEventModel>.broadcast();
 
   String get serverUrl => _serverUrl;
   List<String> get fallbackServers => _fallbackServers;
@@ -62,6 +64,14 @@ class SocketService extends ChangeNotifier {
   bool get isHost =>
       _room != null && socketId != null && _room!.hostId == socketId;
 
+  bool get isMutedByHost {
+    if (_room == null || socketId == null) return false;
+    for (final p in _room!.participants) {
+      if (p.id == socketId) return p.isMutedByHost;
+    }
+    return false;
+  }
+
   bool get canControl {
     if (_room == null) return false;
     if (!_room!.hostOnlyControl) return true;
@@ -78,6 +88,7 @@ class SocketService extends ChangeNotifier {
   Stream<RoomStateModel> get joinApprovedEvents => _joinApprovedController.stream;
   Stream<String> get joinRejectedEvents => _joinRejectedController.stream;
   Stream<PendingJoinRequestModel> get joinRequestEvents => _joinRequestController.stream;
+  Stream<VoicePttEventModel> get voicePttEvents => _voicePttController.stream;
 
   Future<void> loadSavedSettings() async {
     final prefs = await SharedPreferences.getInstance();
@@ -327,6 +338,15 @@ class SocketService extends ChangeNotifier {
       _joinRejectedController.add(msg);
     });
 
+    socket.on('voice:ptt', (data) {
+      if (data is Map) {
+        final evt = VoicePttEventModel.fromJson(Map<String, dynamic>.from(data));
+        if (evt.audioBase64.isNotEmpty && evt.senderId != socketId) {
+          _voicePttController.add(evt);
+        }
+      }
+    });
+
     socket.on('room:error', (data) {
       if (data is Map) {
         final msg = data['message'] as String? ?? 'خطایی رخ داد.';
@@ -496,6 +516,18 @@ class SocketService extends ChangeNotifier {
     });
   }
 
+  void sendVoicePtt({
+    required String audioBase64,
+    required String audioMime,
+    required int durationSec,
+  }) {
+    _socket?.emit('voice:ptt', {
+      'audioBase64': audioBase64,
+      'audioMime': audioMime,
+      'durationSec': durationSec,
+    });
+  }
+
   void setRequireApproval(bool requireApproval) {
     _socket?.emit('room:set_approval_mode', {'requireApproval': requireApproval});
   }
@@ -639,6 +671,7 @@ class SocketService extends ChangeNotifier {
     _joinApprovedController.close();
     _joinRejectedController.close();
     _joinRequestController.close();
+    _voicePttController.close();
     super.dispose();
   }
 }

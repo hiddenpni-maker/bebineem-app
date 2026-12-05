@@ -120,6 +120,7 @@ class ParticipantModel {
       name: json['name'] as String? ?? 'کاربر',
       isHost: json['isHost'] as bool? ?? false,
       isBuffering: json['isBuffering'] as bool? ?? false,
+      isMutedByHost: json['isMutedByHost'] as bool? ?? false,
       localDurationSec: (json['localDurationSec'] as num?)?.toDouble(),
       durationMismatch: json['durationMismatch'] as bool? ?? false,
     );
@@ -155,6 +156,9 @@ class ChatMessageModel {
       text: json['text'] as String? ?? '',
       sentAtMs: (json['sentAtMs'] as num?)?.toInt() ??
           DateTime.now().millisecondsSinceEpoch,
+      audioBase64: json['audioBase64'] as String?,
+      audioMime: json['audioMime'] as String?,
+      durationSec: (json['durationSec'] as num?)?.toInt(),
     );
   }
 }
@@ -343,6 +347,35 @@ class VoiceParticipantModel {
   }
 }
 
+class VoicePttEventModel {
+  final String id;
+  final String senderId;
+  final String senderName;
+  final String audioBase64;
+  final String audioMime;
+  final int durationSec;
+
+  const VoicePttEventModel({
+    required this.id,
+    required this.senderId,
+    required this.senderName,
+    required this.audioBase64,
+    required this.audioMime,
+    required this.durationSec,
+  });
+
+  factory VoicePttEventModel.fromJson(Map<String, dynamic> json) {
+    return VoicePttEventModel(
+      id: (json['id'] as String?) ?? '',
+      senderId: (json['senderId'] as String?) ?? '',
+      senderName: (json['senderName'] as String?) ?? 'کاربر',
+      audioBase64: (json['audioBase64'] as String?) ?? '',
+      audioMime: (json['audioMime'] as String?) ?? 'audio/mp4',
+      durationSec: (json['durationSec'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
 class JoinRoomResult {
   final bool ok;
   final bool pending;
@@ -394,10 +427,14 @@ class RoomStateModel {
       code: code,
       hostId: hostId,
       hostOnlyControl: hostOnlyControl,
+      requireApproval: requireApproval,
+      chatLocked: chatLocked,
       media: media,
       playback: playback ?? this.playback,
       subtitle: subtitle ?? this.subtitle,
       participants: participants,
+      pendingRequests: pendingRequests,
+      voiceParticipants: voiceParticipants,
       recentMessages: recentMessages ?? this.recentMessages,
       queue: queue ?? this.queue,
       poll: poll ?? this.poll,
@@ -409,6 +446,8 @@ class RoomStateModel {
       code: json['code'] as String? ?? '',
       hostId: json['hostId'] as String? ?? '',
       hostOnlyControl: json['hostOnlyControl'] as bool? ?? false,
+      requireApproval: json['requireApproval'] as bool? ?? false,
+      chatLocked: json['chatLocked'] as bool? ?? false,
       media: MediaSourceModel.fromJson(_asMap(json['media'])),
       playback: PlaybackStateModel.fromJson(_asMap(json['playback'])),
       subtitle: json['subtitle'] != null
@@ -416,6 +455,12 @@ class RoomStateModel {
           : null,
       participants: ((json['participants'] as List<dynamic>?) ?? const [])
           .map((e) => ParticipantModel.fromJson(_asMap(e)))
+          .toList(),
+      pendingRequests: ((json['pendingRequests'] as List<dynamic>?) ?? const [])
+          .map((e) => PendingJoinRequestModel.fromJson(_asMap(e)))
+          .toList(),
+      voiceParticipants: ((json['voiceParticipants'] as List<dynamic>?) ?? const [])
+          .map((e) => VoiceParticipantModel.fromJson(_asMap(e)))
           .toList(),
       recentMessages: ((json['recentMessages'] as List<dynamic>?) ?? const [])
           .map((e) => ChatMessageModel.fromJson(_asMap(e)))

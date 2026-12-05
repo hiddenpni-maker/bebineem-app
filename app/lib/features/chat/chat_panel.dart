@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 import 'package:flutter/material.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/models/room_models.dart';
@@ -58,7 +59,8 @@ class _ChatPanelState extends State<ChatPanel> {
       _voicePlayer ??= Player();
       final bytes = base64Decode(msg.audioBase64!);
       final dir = await getTemporaryDirectory();
-      final ext = (msg.audioMime ?? '').contains('ogg') ? 'ogg' : 'webm';
+      final mime = (msg.audioMime ?? '').toLowerCase();
+      final ext = (mime.contains('mp4') || mime.contains('m4a') || mime.contains('aac')) ? 'm4a' : (mime.contains('ogg') ? 'ogg' : 'webm');
       final file = File('${dir.path}${Platform.pathSeparator}vn_${msg.id}.$ext');
       await file.writeAsBytes(bytes, flush: true);
       if (mounted) setState(() => _playingVoiceId = msg.id);
@@ -95,6 +97,123 @@ class _ChatPanelState extends State<ChatPanel> {
   bool _isLocalTyping = false;
   Player? _voicePlayer;
   String? _playingVoiceId;
+  final AudioRecorder _voiceRecorder = AudioRecorder();
+  bool _isRecordingVoice = false;
+  int _recordSec = 0;
+  Timer? _recordTimer;
+  String? _recordPath;
+
+  Future<void> _toggleVoiceNoteRecording(AppStrings s) async {
+    if (_isRecordingVoice) {
+      await _finishVoiceNoteRecording(s);
+      return;
+    }
+    final room = widget.socketService.room;
+    if (room == null) return;
+    if (room.chatLocked && !widget.socketService.isHost) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(s.fa ? '🔒 چت توسط میزبان بسته شده است.' : '🔒 Chat is locked by host.')),
+        );
+      }
+      return;
+    }
+    if (widget.socketService.isMutedByHost) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(s.fa ? '🔇 شما توسط میزبان میوت شده‌اید.' : '🔇 You are muted by host.'),
+            backgroundColor: AppTheme.accent,
+          ),
+        );
+      }
+      return;
+    }
+    try {
+      final permitted = await _voiceRecorder.hasPermission();
+      if (!permitted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(s.fa ? 'دسترسی میکروفون داده نشد. لطفاً در تنظیمات اجازه بده.' : 'Microphone permission denied.'),
+              backgroundColor: AppTheme.accent,
+            ),
+          );
+        }
+        return;
+      }
+      final dir = await getTemporaryDirectory();
+      final path = '${dir.path}${Platform.pathSeparator}bebineem_vn_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await _voiceRecorder.start(
+        const RecordConfig(
+          encoder: AudioEncoder.aacLc,
+          bitRate: 32000,
+          sampleRate: 16000,
+          numChannels: 1,
+          echoCancel: true,
+          noiseSuppress: true,
+          autoGain: true,
+        ),
+        path: path,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isRecordingVoice = true;
+        _recordSec = 0;
+        _recordPath = path;
+      });
+      _recordTimer?.cancel();
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() => _recordSec += 1);
+        if (_recordSec >= 18) {
+          _finishVoiceNoteRecording(s);
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isRecordingVoice = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(s.fa ? 'امکان ضبط صدا روی این دستگاه وجود نداشت.' : 'Could not start recording.'),
+            backgroundColor: AppTheme.accent,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _finishVoiceNoteRecording(AppStrings s) async {
+    _recordTimer?.cancel();
+    _recordTimer = null;
+    final dur = _recordSec < 1 ? 1 : _recordSec;
+    if (mounted) setState(() => _isRecordingVoice = false);
+    try {
+      final savedPath = await _voiceRecorder.stop() ?? _recordPath;
+      if (savedPath == null) return;
+      final file = File(savedPath);
+      if (!await file.exists()) return;
+      final bytes = await file.readAsBytes();
+      try {
+        await file.delete();
+      } catch (_) {}
+      if (bytes.length < 250) return;
+      final b64 = base64Encode(bytes);
+      if (b64.length > 350000) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(s.fa ? 'پیام صوتی بیش از حد طولانی است.' : 'Voice note is too long.')),
+          );
+        }
+        return;
+      }
+      widget.socketService.sendVoiceMessage(
+        audioBase64: b64,
+        audioMime: 'audio/mp4',
+        durationSec: dur,
+      );
+    } catch (_) {}
+  }
 
   @override
   void initState() {
@@ -278,6 +397,8 @@ class _ChatPanelState extends State<ChatPanel> {
     _typingSub?.cancel();
     _typingClearTimer?.cancel();
     _localTypingThrottle?.cancel();
+    _recordTimer?.cancel();
+    _voiceRecorder.dispose();
     _voicePlayer?.dispose();
     _msgController.dispose();
     _scrollController.dispose();
@@ -611,15 +732,64 @@ class _ChatPanelState extends State<ChatPanel> {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                onPressed: _submitChat,
-                style: IconButton.styleFrom(
-                  backgroundColor: AppTheme.primary,
-                  foregroundColor: Colors.white,
+              const SizedBox(width: 6),
+              if (room == null || !room.chatLocked || widget.socketService.isHost) ...[
+                InkWell(
+                  onTap: () => _toggleVoiceNoteRecording(s),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: _isRecordingVoice ? 10 : 8,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _isRecordingVoice
+                          ? AppTheme.accent
+                          : AppTheme.surfaceElevated,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: _isRecordingVoice
+                            ? AppTheme.accent
+                            : const Color(0xFF2B3245),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _isRecordingVoice
+                              ? Icons.stop_rounded
+                              : Icons.mic_rounded,
+                          size: 18,
+                          color: _isRecordingVoice
+                              ? Colors.white
+                              : AppTheme.primary,
+                        ),
+                        if (_isRecordingVoice) ...[
+                          const SizedBox(width: 4),
+                          Text(
+                            '${_recordSec}s',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
-                icon: const Icon(Icons.send_rounded, size: 18),
-              ),
+                const SizedBox(width: 6),
+                IconButton.filled(
+                  onPressed: _submitChat,
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                ),
+              ],
             ],
           ),
         ),

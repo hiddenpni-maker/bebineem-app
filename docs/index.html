@@ -419,7 +419,7 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.8.0</span>
+      <span class="badge">Web v2.9.0</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
@@ -866,7 +866,7 @@
     const RELEASES_PAGE = 'https://github.com/hiddenpni-maker/bebineem-app/releases/latest';
     let APK_URL = RELEASES_PAGE;
     let WIN_URL = RELEASES_PAGE;
-    let LATEST_TAG = 'v2.8.0';
+    let LATEST_TAG = 'v2.9.0';
     const DEFAULT_SERVER = 'https://bebineem-production.up.railway.app';
 
     const _urlParams = new URLSearchParams(location.search);
@@ -1143,6 +1143,19 @@
         });
         socket.on('voice:chunk', (evt) => {
           if (evt && evt.senderId && evt.chunk) handleIncomingVoiceChunk(evt);
+        });
+        socket.on('voice:ptt', async (evt) => {
+          if (!evt || !evt.audioBase64) return;
+          if (socket && evt.senderId === socket.id) return;
+          try {
+            const mime = evt.audioMime || 'audio/mp4';
+            const a = new Audio(`data:${mime};base64,${evt.audioBase64}`);
+            if (typeof a.setSinkId === 'function' && selectedAudioSinkId) {
+              try { await a.setSinkId(selectedAudioSinkId); } catch (_) {}
+            }
+            showToast(`🎙️ ${evt.senderName || 'کاربر'} در حال صحبت...`);
+            a.play().catch(() => {});
+          } catch (_) {}
         });
         socket.on('chat:message', (msg) => {
           if (!currentRoom) return;

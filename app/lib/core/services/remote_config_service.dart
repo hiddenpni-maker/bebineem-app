@@ -33,7 +33,7 @@ class RemoteAppConfig {
 }
 
 class RemoteConfigService {
-  static const String currentAppVersion = '2.8.0';
+  static const String currentAppVersion = '2.9.0';
   static const String githubLatestReleaseApi =
       'https://api.github.com/repos/hiddenpni-maker/bebineem-app/releases/latest';
   static const String defaultServerUrl =
@@ -78,8 +78,12 @@ class RemoteConfigService {
       final notes = rawBody.isNotEmpty
           ? rawBody
               .split('\n')
-              .map((l) => l.replaceAll('**', '').replaceFirst(RegExp(r'^#+\s*'), '').replaceFirst(RegExp(r'^[-*•]\s*'), '').trim())
-              .where((l) => l.isNotEmpty)
+              .map((l) => l
+                  .replaceAll('**', '')
+                  .replaceFirst(RegExp(r'^#+\s*'), '')
+                  .replaceFirst(RegExp(r'^[-*•]\s*'), '')
+                  .trim())
+              .where((l) => l.isNotEmpty && !l.startsWith('---'))
               .take(5)
               .toList()
           : <String>['نسخه جدید ببینیم ($tag) آماده نصب است.'];
