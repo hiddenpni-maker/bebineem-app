@@ -85,7 +85,7 @@ class ResumableUpdaterService extends ChangeNotifier {
 
     try {
       final req = await client.getUrl(Uri.parse(url));
-      req.headers.set('User-Agent', 'Bebineem-Updater/2.6.0');
+      req.headers.set('User-Agent', 'Bebineem-Updater/2.9.2');
       if (existingBytes > 0) {
         req.headers.set(HttpHeaders.rangeHeader, 'bytes=$existingBytes-');
       }

@@ -958,28 +958,30 @@ class _BebineemPlayerState extends State<BebineemPlayer> {
                         icon: const Icon(Icons.forward_10, size: 22),
                         tooltip: s.forward10Tooltip,
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.volume_up,
-                        size: 18,
-                        color: AppTheme.textSecondary,
-                      ),
-                      SizedBox(
-                        width: 72,
-                        child: Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Slider(
-                            value: _volume,
-                            min: 0,
-                            max: 100,
-                            activeColor: Colors.white70,
-                            onChanged: (v) {
-                              setState(() => _volume = v);
-                              _player.setVolume(v);
-                            },
+                      if (MediaQuery.of(context).size.width >= 520) ...[
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.volume_up,
+                          size: 18,
+                          color: AppTheme.textSecondary,
+                        ),
+                        SizedBox(
+                          width: 72,
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Slider(
+                              value: _volume,
+                              min: 0,
+                              max: 100,
+                              activeColor: Colors.white70,
+                              onChanged: (v) {
+                                setState(() => _volume = v);
+                                _player.setVolume(v);
+                              },
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                       const Spacer(),
                       if (room?.subtitle != null)
                         _buildSubtitleOffsetControls(room!.subtitle!, s),

@@ -33,7 +33,7 @@ class RemoteAppConfig {
 }
 
 class RemoteConfigService {
-  static const String currentAppVersion = '2.9.0';
+  static const String currentAppVersion = '2.9.2';
   static const String githubLatestReleaseApi =
       'https://api.github.com/repos/hiddenpni-maker/bebineem-app/releases/latest';
   static const String defaultServerUrl =

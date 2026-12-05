@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_theme.dart';
 
-/// Visual, zero-jargon in-app Guide & FAQ for Android & Windows (v2.6.0).
+/// Visual, zero-jargon in-app Guide & FAQ for Android & Windows (v2.9.2).
 Future<void> showBebineemGuideDialog(BuildContext context, AppStrings s) {
   final fa = s.fa;
   return showDialog<void>(

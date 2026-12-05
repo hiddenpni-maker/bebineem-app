@@ -90,6 +90,8 @@ class _ChatPanelState extends State<ChatPanel> {
   final ScrollController _scrollController = ScrollController();
 
   int _selectedTab = 0; // 0 = Chat, 1 = Poll, 2 = Queue
+  int _lastMessageCount = 0;
+  bool _showEmojiTray = false;
   StreamSubscription<TypingEventModel>? _typingSub;
   String? _typingUserName;
   Timer? _typingClearTimer;
@@ -166,7 +168,7 @@ class _ChatPanelState extends State<ChatPanel> {
       _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted) return;
         setState(() => _recordSec += 1);
-        if (_recordSec >= 18) {
+        if (_recordSec >= 60) {
           _finishVoiceNoteRecording(s);
         }
       });
@@ -199,7 +201,7 @@ class _ChatPanelState extends State<ChatPanel> {
       } catch (_) {}
       if (bytes.length < 250) return;
       final b64 = base64Encode(bytes);
-      if (b64.length > 350000) {
+      if (b64.length > 880000) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(s.fa ? 'پیام صوتی بیش از حد طولانی است.' : 'Voice note is too long.')),
@@ -235,8 +237,11 @@ class _ChatPanelState extends State<ChatPanel> {
 
   void _onUpdate() {
     if (!mounted) return;
+    final count = widget.socketService.room?.recentMessages.length ?? 0;
+    final hasNewMessage = count > _lastMessageCount;
+    _lastMessageCount = count;
     setState(() {});
-    if (_selectedTab == 0) {
+    if (hasNewMessage && _selectedTab == 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scrollController.hasClients) {
           _scrollController.animateTo(
@@ -422,7 +427,7 @@ class _ChatPanelState extends State<ChatPanel> {
         children: [
           // Top Segmented Tabs: Chat | Poll | Queue
           Container(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: Color(0xFF23293A))),
             ),
@@ -442,9 +447,9 @@ class _ChatPanelState extends State<ChatPanel> {
             ),
           ),
           if (_selectedTab == 0) ...[
-            // Reactions Strip
+            if (_showEmojiTray)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: Color(0xFF23293A))),
               ),
@@ -487,7 +492,7 @@ class _ChatPanelState extends State<ChatPanel> {
         borderRadius: BorderRadius.circular(10),
         onTap: () => setState(() => _selectedTab = index),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
           decoration: BoxDecoration(
             color: active
                 ? AppTheme.primary.withOpacity(0.18)
@@ -563,7 +568,9 @@ class _ChatPanelState extends State<ChatPanel> {
                 )
               : ListView.builder(
                   controller: _scrollController,
-                  padding: const EdgeInsets.all(12),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final msg = messages[index];
@@ -664,7 +671,7 @@ class _ChatPanelState extends State<ChatPanel> {
                   },
                 ),
         ),
-        if (!widget.compactOverlay)
+        if (!widget.compactOverlay && _showEmojiTray)
           SizedBox(
             height: 36,
             child: ListView(
@@ -701,9 +708,24 @@ class _ChatPanelState extends State<ChatPanel> {
             ),
           ),
         Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
           child: Row(
             children: [
+              IconButton(
+                onPressed: () => setState(() => _showEmojiTray = !_showEmojiTray),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                icon: Icon(
+                  _showEmojiTray
+                      ? Icons.keyboard_hide_rounded
+                      : Icons.emoji_emotions_outlined,
+                  size: 20,
+                  color: _showEmojiTray ? AppTheme.primary : AppTheme.textSecondary,
+                ),
+                tooltip: s.fa ? 'ایموجی و پیام سریع' : 'Emojis & quick replies',
+              ),
+              const SizedBox(width: 4),
               Expanded(
                 child: (room != null && room.chatLocked && !widget.socketService.isHost)
                     ? Container(

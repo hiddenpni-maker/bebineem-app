@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:collection';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +13,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/models/room_models.dart';
 import '../../core/services/local_stream_server.dart';
 import '../../core/services/socket_service.dart';
+import '../../core/services/voice_wav_helper.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/guide_dialog.dart';
 import '../chat/chat_panel.dart';
@@ -33,6 +36,7 @@ class RoomScreen extends StatefulWidget {
 
 class _RoomScreenState extends State<RoomScreen> {
   final LocalStreamServer _lanServer = LocalStreamServer();
+  final GlobalKey _playerKey = GlobalKey();
   String? _localFilePath;
   bool _showChat = true;
   bool _isFullscreen = false;
@@ -41,14 +45,24 @@ class _RoomScreenState extends State<RoomScreen> {
   StreamSubscription<String>? _closedSub;
   StreamSubscription<PendingJoinRequestModel>? _joinReqSub;
   StreamSubscription<VoicePttEventModel>? _voicePttSub;
+  StreamSubscription<Uint8List>? _micStreamSub;
+  StreamSubscription<bool>? _pttCompletedSub;
   final AudioRecorder _pttRecorder = AudioRecorder();
   Player? _pttPlayer;
+  final Queue<VoicePttEventModel> _voicePlayQueue = Queue<VoicePttEventModel>();
+  bool _isPlayingVoiceQueue = false;
   bool _isTalkingPtt = false;
   int _pttSec = 0;
   Timer? _pttTimer;
-  String? _pttFilePath;
+  final BytesBuilder _pcmBuffer = BytesBuilder(copy: false);
   String? _activeSpeakerName;
   Timer? _speakerClearTimer;
+
+  String _formatVoiceClock(int totalSec) {
+    final m = (totalSec ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
 
   @override
   void initState() {
@@ -82,25 +96,80 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _playIncomingVoicePtt(VoicePttEventModel evt) async {
     if (!mounted || evt.audioBase64.isEmpty) return;
     if (evt.senderId == widget.socketService.socketId) return;
+    if (_voicePlayQueue.length >= 3) {
+      _voicePlayQueue.removeFirst();
+    }
+    _voicePlayQueue.addLast(evt);
+    if (!_isPlayingVoiceQueue) {
+      _drainVoicePlayQueue();
+    }
+  }
+
+  Future<void> _drainVoicePlayQueue() async {
+    if (_isPlayingVoiceQueue) return;
+    _isPlayingVoiceQueue = true;
     try {
-      _pttPlayer ??= Player();
-      final bytes = base64Decode(evt.audioBase64);
-      final dir = await getTemporaryDirectory();
-      final mime = evt.audioMime.toLowerCase();
-      final ext = (mime.contains('mp4') || mime.contains('m4a') || mime.contains('aac'))
-          ? 'm4a'
-          : (mime.contains('ogg') ? 'ogg' : 'webm');
-      final file = File('${dir.path}${Platform.pathSeparator}ptt_${DateTime.now().millisecondsSinceEpoch}.$ext');
-      await file.writeAsBytes(bytes, flush: true);
-      if (mounted) {
-        setState(() => _activeSpeakerName = evt.senderName);
+      while (_voicePlayQueue.isNotEmpty && mounted) {
+        final evt = _voicePlayQueue.removeFirst();
+        try {
+          _pttPlayer ??= Player();
+          final bytes = base64Decode(evt.audioBase64);
+          final dir = await getTemporaryDirectory();
+          final mime = evt.audioMime.toLowerCase();
+          final ext = mime.contains('wav')
+              ? 'wav'
+              : ((mime.contains('mp4') || mime.contains('m4a') || mime.contains('aac'))
+                  ? 'm4a'
+                  : (mime.contains('ogg') ? 'ogg' : 'webm'));
+          final file = File(
+            '${dir.path}${Platform.pathSeparator}vc_${DateTime.now().microsecondsSinceEpoch}.$ext',
+          );
+          await file.writeAsBytes(bytes, flush: true);
+          if (mounted) {
+            setState(() => _activeSpeakerName = evt.senderName);
+          }
+          _speakerClearTimer?.cancel();
+          _speakerClearTimer = Timer(Duration(seconds: evt.durationSec + 2), () {
+            if (mounted && _voicePlayQueue.isEmpty) {
+              setState(() => _activeSpeakerName = null);
+            }
+          });
+          final done = Completer<void>();
+          _pttCompletedSub?.cancel();
+          _pttCompletedSub = _pttPlayer!.stream.completed.listen((completed) {
+            if (completed && !done.isCompleted) done.complete();
+          });
+          await _pttPlayer!.open(Media(file.path), play: true);
+          await done.future.timeout(
+            Duration(seconds: (evt.durationSec + 3).clamp(3, 18)),
+            onTimeout: () {},
+          );
+          try {
+            if (await file.exists()) await file.delete();
+          } catch (_) {}
+        } catch (_) {}
       }
-      _speakerClearTimer?.cancel();
-      _speakerClearTimer = Timer(Duration(seconds: evt.durationSec + 2), () {
-        if (mounted) setState(() => _activeSpeakerName = null);
-      });
-      await _pttPlayer!.open(Media(file.path), play: true);
-    } catch (_) {}
+    } finally {
+      _isPlayingVoiceQueue = false;
+    }
+  }
+
+  void _flushPcmVoicePacket({bool force = false}) {
+    if (_pcmBuffer.isEmpty) return;
+    const targetBytes = 38400; // ~1.2s of 16kHz 16-bit mono PCM (~51KB base64)
+    if (!force && _pcmBuffer.length < targetBytes) return;
+    final pcm = _pcmBuffer.takeBytes();
+    if (pcm.length < 3200) return;
+    if (!VoiceWavHelper.hasAudibleVoice(pcm)) return;
+    final wav = VoiceWavHelper.wrapPcmAsWav(pcm, sampleRate: 16000, numChannels: 1);
+    final b64 = base64Encode(wav);
+    if (b64.length > 350000) return;
+    final dur = (pcm.length / 32000).ceil().clamp(1, 5);
+    widget.socketService.sendVoicePtt(
+      audioBase64: b64,
+      audioMime: 'audio/wav',
+      durationSec: dur,
+    );
   }
 
   Future<void> _togglePttVoice(AppStrings s) async {
@@ -132,33 +201,41 @@ class _RoomScreenState extends State<RoomScreen> {
         }
         return;
       }
-      final dir = await getTemporaryDirectory();
-      final path = '${dir.path}${Platform.pathSeparator}bebineem_ptt_${DateTime.now().millisecondsSinceEpoch}.m4a';
-      await _pttRecorder.start(
+      _pcmBuffer.clear();
+      final stream = await _pttRecorder.startStream(
         const RecordConfig(
-          encoder: AudioEncoder.aacLc,
-          bitRate: 32000,
+          encoder: AudioEncoder.pcm16bits,
           sampleRate: 16000,
           numChannels: 1,
           echoCancel: true,
           noiseSuppress: true,
           autoGain: true,
         ),
-        path: path,
       );
       if (!mounted) return;
       setState(() {
         _isTalkingPtt = true;
         _pttSec = 0;
-        _pttFilePath = path;
       });
+      _micStreamSub?.cancel();
+      _micStreamSub = stream.listen(
+        (chunk) {
+          if (!_isTalkingPtt) return;
+          if (widget.socketService.isMutedByHost) {
+            _finishPttVoice(s);
+            return;
+          }
+          _pcmBuffer.add(chunk);
+          if (_pcmBuffer.length >= 38400) {
+            _flushPcmVoicePacket();
+          }
+        },
+        onError: (_) => _finishPttVoice(s),
+      );
       _pttTimer?.cancel();
       _pttTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!mounted) return;
+        if (!mounted || !_isTalkingPtt) return;
         setState(() => _pttSec += 1);
-        if (_pttSec >= 15) {
-          _finishPttVoice(s);
-        }
       });
     } catch (_) {
       if (mounted) {
@@ -176,25 +253,14 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _finishPttVoice(AppStrings s) async {
     _pttTimer?.cancel();
     _pttTimer = null;
-    final dur = _pttSec < 1 ? 1 : _pttSec;
+    final wasTalking = _isTalkingPtt;
     if (mounted) setState(() => _isTalkingPtt = false);
+    if (!wasTalking) return;
     try {
-      final savedPath = await _pttRecorder.stop() ?? _pttFilePath;
-      if (savedPath == null) return;
-      final file = File(savedPath);
-      if (!await file.exists()) return;
-      final bytes = await file.readAsBytes();
-      try {
-        await file.delete();
-      } catch (_) {}
-      if (bytes.length < 250) return;
-      final b64 = base64Encode(bytes);
-      if (b64.length > 350000) return;
-      widget.socketService.sendVoicePtt(
-        audioBase64: b64,
-        audioMime: 'audio/mp4',
-        durationSec: dur,
-      );
+      await _micStreamSub?.cancel();
+      _micStreamSub = null;
+      await _pttRecorder.stop();
+      _flushPcmVoicePacket(force: true);
     } catch (_) {}
   }
 
@@ -452,6 +518,8 @@ class _RoomScreenState extends State<RoomScreen> {
     _closedSub?.cancel();
     _joinReqSub?.cancel();
     _voicePttSub?.cancel();
+    _micStreamSub?.cancel();
+    _pttCompletedSub?.cancel();
     _pttTimer?.cancel();
     _speakerClearTimer?.cancel();
     _pttRecorder.dispose();
@@ -632,7 +700,7 @@ class _RoomScreenState extends State<RoomScreen> {
                           ),
                           label: Text(
                             _isTalkingPtt
-                                ? '${_pttSec}s'
+                                ? _formatVoiceClock(_pttSec)
                                 : (s.fa ? 'صحبت' : 'Talk'),
                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                           ),
@@ -669,7 +737,7 @@ class _RoomScreenState extends State<RoomScreen> {
                               if (_isTalkingPtt) ...[
                                 const SizedBox(width: 3),
                                 Text(
-                                  '${_pttSec}s',
+                                  _formatVoiceClock(_pttSec),
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
@@ -709,7 +777,7 @@ class _RoomScreenState extends State<RoomScreen> {
                           ),
                           label: Text(
                             _isTalkingPtt
-                                ? '${_pttSec}s'
+                                ? _formatVoiceClock(_pttSec)
                                 : (s.fa ? 'صحبت' : 'Talk'),
                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                           ),
@@ -836,7 +904,7 @@ class _RoomScreenState extends State<RoomScreen> {
           child: Column(
             children: [
               // Always-visible Room Code + Participants Bar on Mobile Portrait!
-              if (!isWide && !_isFullscreen)
+              if (!isWide && !_isFullscreen && !keyboardOpen)
                 Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.symmetric(
@@ -1043,25 +1111,59 @@ class _RoomScreenState extends State<RoomScreen> {
                           )
                         : Column(
                             children: [
-                              Expanded(
-                                flex: _showChat ? 5 : 1,
-                                child: BebineemPlayer(
-                                  socketService: widget.socketService,
-                                  strings: s,
-                                  localFilePath: _localFilePath,
-                                  isFullscreen: false,
-                                  onToggleFullscreen: _toggleFullscreen,
-                                  onPickLocalFile: _pickLocalVideoFile,
-                                  onLanShareFile: () =>
-                                      _shareLocalFileOverLan(s),
-                                  onEnterDirectUrl: () =>
-                                      _openDirectUrlDialog(s),
-                                ),
-                              ),
-                              if (_showChat) ...[
-                                const SizedBox(height: 8),
+                              if (!_showChat)
                                 Expanded(
-                                  flex: 4,
+                                  child: BebineemPlayer(
+                                    key: _playerKey,
+                                    socketService: widget.socketService,
+                                    strings: s,
+                                    localFilePath: _localFilePath,
+                                    isFullscreen: false,
+                                    onToggleFullscreen: _toggleFullscreen,
+                                    onPickLocalFile: _pickLocalVideoFile,
+                                    onLanShareFile: () =>
+                                        _shareLocalFileOverLan(s),
+                                    onEnterDirectUrl: () =>
+                                        _openDirectUrlDialog(s),
+                                  ),
+                                )
+                              else if (keyboardOpen)
+                                SizedBox(
+                                  height: 112,
+                                  child: BebineemPlayer(
+                                    key: _playerKey,
+                                    socketService: widget.socketService,
+                                    strings: s,
+                                    localFilePath: _localFilePath,
+                                    isFullscreen: false,
+                                    onToggleFullscreen: _toggleFullscreen,
+                                    onPickLocalFile: _pickLocalVideoFile,
+                                    onLanShareFile: () =>
+                                        _shareLocalFileOverLan(s),
+                                    onEnterDirectUrl: () =>
+                                        _openDirectUrlDialog(s),
+                                  ),
+                                )
+                              else
+                                AspectRatio(
+                                  aspectRatio: 16 / 9,
+                                  child: BebineemPlayer(
+                                    key: _playerKey,
+                                    socketService: widget.socketService,
+                                    strings: s,
+                                    localFilePath: _localFilePath,
+                                    isFullscreen: false,
+                                    onToggleFullscreen: _toggleFullscreen,
+                                    onPickLocalFile: _pickLocalVideoFile,
+                                    onLanShareFile: () =>
+                                        _shareLocalFileOverLan(s),
+                                    onEnterDirectUrl: () =>
+                                        _openDirectUrlDialog(s),
+                                  ),
+                                ),
+                              if (_showChat) ...[
+                                const SizedBox(height: 6),
+                                Expanded(
                                   child: ChatPanel(
                                     socketService: widget.socketService,
                                     strings: s,
