@@ -149,10 +149,18 @@
     }
 
     .video-stage {
-      position: relative; flex: 1; min-height: 280px; background: #000;
+      position: relative; flex: 1; min-height: 320px; background: #000;
       border-radius: 16px; border: 1px solid var(--border); overflow: hidden;
       display: flex; align-items: center; justify-content: center;
     }
+    .video-stage:fullscreen,
+    .video-stage:-webkit-full-screen {
+      width: 100vw !important; height: 100vh !important;
+      max-width: none !important; max-height: none !important;
+      border-radius: 0 !important; border: none !important; background: #000;
+    }
+    .video-stage.controls-hidden { cursor: none; }
+    .video-stage.no-video .controls-bar { display: none !important; }
     video { width: 100%; height: 100%; object-fit: contain; background: #000; }
     video::cue {
       font-family: 'Vazirmatn', sans-serif;
@@ -180,7 +188,7 @@
       font-size: 54px; font-weight: 900; color: #fff; box-shadow: 0 0 36px rgba(255,107,43,0.6);
     }
     .reactions-layer {
-      position: absolute; left: 16px; bottom: 20px; z-index: 15; pointer-events: none;
+      position: absolute; left: 16px; bottom: 92px; z-index: 15; pointer-events: none;
       display: flex; flex-direction: column; gap: 6px;
     }
     .reaction-bubble {
@@ -196,8 +204,14 @@
     }
 
     .controls-bar {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 18;
+      background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.62) 68%, transparent 100%);
+      border: none; border-radius: 0; padding: 26px 16px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .video-stage.controls-hidden .controls-bar {
+      opacity: 0; transform: translateY(14px); pointer-events: none;
     }
     .timeline-row { display: flex; align-items: center; gap: 10px; direction: ltr; }
     .timeline-row input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
@@ -285,6 +299,109 @@
     .btn-danger:hover { background: #b91c1c; }
     .tap-live-overlay { position: absolute; inset: 0; z-index: 7; background: rgba(0,0,0,0.65); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 
+
+    /* v2.6.0 Additions: Timestamps, Quick Chips, Fullscreen Side Chat, Cinema Mode, Motion Guide, Telegram Card */
+    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 2px; }
+    .msg-time { font-size: 10px; color: var(--muted); opacity: 0.85; direction: ltr; }
+    .quick-chips {
+      display: flex; gap: 6px; padding: 6px 10px; overflow-x: auto;
+      border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.015);
+      scrollbar-width: none;
+    }
+    .quick-chips::-webkit-scrollbar { display: none; }
+    .qchip {
+      flex-shrink: 0; font-size: 11px; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      cursor: pointer; transition: 0.15s; font-family: inherit;
+    }
+    .qchip:hover { border-color: var(--primary); color: #fff; background: rgba(255,90,31,0.18); }
+
+    /* Kick / YouTube Live Fullscreen Side Chat Drawer */
+    .fs-chat-drawer {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 310px; max-width: 78vw;
+      background: rgba(14, 17, 23, 0.84); backdrop-filter: blur(12px);
+      border-left: 1px solid rgba(255,255,255,0.12);
+      display: flex; flex-direction: column; z-index: 35;
+      transform: translateX(0); transition: transform 0.24s ease, opacity 0.24s ease;
+    }
+    .fs-chat-drawer.hidden-drawer {
+      transform: translateX(105%); opacity: 0; pointer-events: none;
+    }
+    .fs-chat-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 13px; font-weight: 800;
+    }
+    .fs-chat-list {
+      flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .fs-chat-form {
+      display: flex; gap: 6px; padding: 8px 10px;
+      border-top: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.35);
+    }
+    .fs-chat-form input {
+      flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px; padding: 7px 10px; color: #fff; font-size: 12px; font-family: inherit;
+    }
+    .video-stage.fs-chat-open .controls-bar { right: 310px; }
+    @media (max-width: 720px) {
+      .fs-chat-drawer { width: 250px; }
+      .video-stage.fs-chat-open .controls-bar { right: 250px; }
+    }
+
+    /* Cinema Mode */
+    body.cinema-mode .topbar,
+    body.cinema-mode .social-panel { opacity: 0.14; transition: opacity 0.25s; }
+    body.cinema-mode .topbar:hover,
+    body.cinema-mode .social-panel:hover { opacity: 1; }
+    body.cinema-mode { background: #050608; }
+
+    /* Voice Chat Active Pulse */
+    .voice-active-btn {
+      background: rgba(46, 213, 115, 0.18) !important;
+      border-color: var(--success) !important;
+      color: #7bed9f !important;
+    }
+
+    /* Telegram Card */
+    .tg-banner {
+      max-width: 1180px; margin: 14px auto 0; padding: 14px 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(42,171,238,0.16), rgba(34,158,217,0.06));
+      border: 1px solid rgba(42,171,238,0.38);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .tg-btn {
+      background: #2AABEE; color: #fff !important; border: none;
+      padding: 9px 16px; border-radius: 11px; font-weight: 800; font-size: 13px;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 7px;
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .tg-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    /* Motion-Graphic Illustrated Mode Cards */
+    .motion-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+    @media (max-width: 680px) { .motion-modes { grid-template-columns: 1fr; } }
+    .mode-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .mode-card.sync-card { border-color: rgba(46,213,115,0.4); }
+    .mode-card.live-card { border-color: rgba(255,90,31,0.45); }
+    .mode-svg-box {
+      background: #0B0E14; border-radius: 10px; padding: 10px;
+      display: flex; justify-content: center; align-items: center; overflow: hidden;
+    }
+    .mode-pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800;
+      padding: 3px 9px; border-radius: 999px; width: fit-content;
+    }
+    .mode-pill.green { background: rgba(46,213,115,0.16); color: #7bed9f; }
+    .mode-pill.orange { background: rgba(255,90,31,0.16); color: #ff8f66; }
+    @keyframes pulseDot { 0%,100% { opacity: 0.25; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
+    @keyframes flowDash { to { stroke-dashoffset: -24; } }
+    .svg-flow { stroke-dasharray: 6 6; animation: flowDash 1.2s linear infinite; }
+    .svg-pulse { animation: pulseDot 1.6s ease-in-out infinite; transform-origin: center; }
   </style>
 </head>
 <body>
@@ -302,12 +419,13 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.5.0</span>
+      <span class="badge">Web v2.6.0</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
         ⬇️ <span id="topDownloadLabel">دانلود اپلیکیشن</span>
       </a>
+      <a class="btn btn-outline btn-sm" href="https://t.me/otaqe_pni" target="_blank" rel="noopener" style="border-color:rgba(42,171,238,0.5);color:#6bd0ff;">📢 تلگرام</a>
       <button id="langBtn" class="btn btn-outline btn-sm" type="button">🌐 EN</button>
       <button id="settingsBtn" class="btn btn-outline btn-sm" type="button">⚙️ <span data-i18n="serverBtn">سرور</span></button>
     </div>
@@ -325,6 +443,18 @@
         <a id="osPrimaryDl" class="btn btn-primary" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">⬇️ دانلود نسخه پیشنهادی</a>
         <a id="osSecondaryDl" class="btn btn-outline btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">سایر نسخه‌ها</a>
       </div>
+    </section>
+
+    <!-- Telegram Channel Banner -->
+    <section class="tg-banner">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:28px;">✈️</span>
+        <div>
+          <div style="font-weight:800;font-size:14px;color:#fff;">کانال تلگرام ما — اطلاع‌رسانی آپدیت‌ها و آموزش‌ها</div>
+          <div style="font-size:12.5px;color:var(--muted);">جدیدترین نسخه‌های ببینیم، ترفندها و پیشنهادات رو توی کانال <strong style="color:#6bd0ff;direction:ltr;display:inline-block;">@otaqe_pni</strong> دنبال کن!</div>
+        </div>
+      </div>
+      <a class="tg-btn" href="https://t.me/otaqe_pni" target="_blank" rel="noopener">📢 عضویت در کانال تلگرام (@otaqe_pni)</a>
     </section>
 
     <div class="home-wrap">
@@ -392,16 +522,53 @@
           </div>
         </div>
 
-        <ul class="guide-list">
-          <li class="guide-item">
-            <strong class="ok-tag">✅ اگه فقط یک نفر فیلم رو دانلود کرده چی؟</strong>
-            خیلی راحت! کسی که فیلم رو داره، روی کامپیوتر فیلمش رو با پلیر خودش باز می‌کنه و توی سایت ببینیم دکمه <strong>«🖥️ پخش زنده پنجره فیلم»</strong> رو می‌زنه (تیک صدا رو هم می‌زنه) — فیلمش مستقیم با صدا برای دوستش توی هر شهری پخش می‌شه!
-          </li>
-          <li class="guide-item">
-            <strong class="warn-tag">📱 فیلمت مستقیم تو مرورگر باز نشد یا صدا نداشت؟</strong>
-            مرورگرها بعضی فیلم‌های دانلودی (مثل فیلم‌های کم‌حجم جدید یا دوبله دوزبانه) رو مستقیم پخش نمی‌کنن. دو راه داری: یا از همین دکمه <strong>«پخش زنده پنجره فیلم»</strong> استفاده کن، یا برنامه رایگان اندروید/ویندوز رو از بالای صفحه نصب کن که هر فیلمی رو راحت پخش می‌کنه.
-          </li>
-        </ul>
+        <!-- Visual Motion-Graphic Comparison of the 2 Modes -->
+        <div class="motion-modes">
+          <div class="mode-card sync-card">
+            <span class="mode-pill green">⚡ حالت ۱: هر دو فایل فیلم رو دارید (مصرف نت ≈ ۰)</span>
+            <div class="mode-svg-box">
+              <svg width="240" height="86" viewBox="0 0 240 86" fill="none" aria-hidden="true">
+                <rect x="8" y="16" width="66" height="44" rx="8" fill="#171C28" stroke="#2ED573" stroke-width="1.8"/>
+                <polygon points="35,30 35,46 49,38" fill="#2ED573" class="svg-pulse"/>
+                <text x="41" y="74" fill="#9AA4B2" font-size="9" text-anchor="middle">فایل روی دستگاه تو</text>
+                <rect x="166" y="16" width="66" height="44" rx="8" fill="#171C28" stroke="#2ED573" stroke-width="1.8"/>
+                <polygon points="193,30 193,46 207,38" fill="#2ED573" class="svg-pulse"/>
+                <text x="199" y="74" fill="#9AA4B2" font-size="9" text-anchor="middle">فایل روی دستگاه دوستت</text>
+                <line x1="78" y1="34" x2="162" y2="34" stroke="#2ED573" stroke-width="2" class="svg-flow"/>
+                <line x1="162" y1="42" x2="78" y2="42" stroke="#2ED573" stroke-width="2" class="svg-flow"/>
+                <rect x="97" y="23" width="46" height="28" rx="7" fill="#0E1117" stroke="#2ED573" stroke-width="1.2"/>
+                <text x="120" y="36" fill="#7BED9F" font-size="8.5" font-weight="bold" text-anchor="middle">⏱ همگام</text>
+                <text x="120" y="46" fill="#9AA4B2" font-size="7.5" text-anchor="middle">~0 MB نت</text>
+              </svg>
+            </div>
+            <strong style="font-size:13px;">⏯️ جلو/عقب کردن و استپ برای این حالته!</strong>
+            <span style="font-size:12px;color:var(--muted);line-height:1.7;">
+              هر کس فایل فیلم خودش رو باز می‌کنه. دکمه‌های <strong>پخش، توقف (استپ) و ۱۰ ثانیه عقب/جلو</strong> توی همین حالت کار می‌کنن و برای همه هم‌زمان عوض می‌شن. <strong>مزیت بزرگ:</strong> کیفیت اصلی بدون افت، و <strong>مصرف اینترنت در حد صفر</strong> (فقط به اندازه چت کردن!).
+            </span>
+          </div>
+
+          <div class="mode-card live-card">
+            <span class="mode-pill orange">🖥️ حالت ۲: فقط یک نفر فیلم رو داره (پخش زنده)</span>
+            <div class="mode-svg-box">
+              <svg width="240" height="86" viewBox="0 0 240 86" fill="none" aria-hidden="true">
+                <rect x="8" y="14" width="68" height="44" rx="8" fill="#171C28" stroke="#FF5A1F" stroke-width="1.8"/>
+                <rect x="18" y="24" width="48" height="24" rx="4" fill="#FF5A1F" fill-opacity="0.22"/>
+                <text x="42" y="40" fill="#FF8F66" font-size="9" font-weight="bold" text-anchor="middle">پلیر میزبان</text>
+                <text x="42" y="74" fill="#9AA4B2" font-size="9" text-anchor="middle">اسکرین‌شیر + صدا</text>
+                <line x1="80" y1="36" x2="160" y2="36" stroke="#FF5A1F" stroke-width="2.4" class="svg-flow"/>
+                <circle cx="120" cy="36" r="14" fill="#0E1117" stroke="#FF5A1F" stroke-width="1.4"/>
+                <text x="120" y="39" fill="#FF8F66" font-size="8" font-weight="bold" text-anchor="middle">LIVE</text>
+                <rect x="164" y="16" width="68" height="44" rx="8" fill="#171C28" stroke="#6BD0FF" stroke-width="1.8"/>
+                <text x="198" y="40" fill="#6BD0FF" font-size="9" font-weight="bold" text-anchor="middle">تماشای زنده</text>
+                <text x="198" y="74" fill="#9AA4B2" font-size="9" text-anchor="middle">بدون نیاز به دانلود</text>
+              </svg>
+            </div>
+            <strong style="font-size:13px;">📡 اسکرین‌شیر (پخش زنده پنجره فیلم) چطوریه؟</strong>
+            <span style="font-size:12px;color:var(--muted);line-height:1.7;">
+              اگه دوستت فیلم رو دانلود نکرده، تو فیلم رو تو پلیر خودت باز کن و دکمه <strong>«🖥️ پخش زنده پنجره فیلم»</strong> (با تیک صدا) رو بزن. تصویر و صدا <strong>بدون فیلترشکن</strong> زنده براش پخش می‌شه و کنترل عقب/جلو کردن فیلم توی پلیر خودته!
+            </span>
+          </div>
+        </div>
 
         <h3 style="font-size:14px;margin-top:16px;margin-bottom:6px;">❓ سوالاتی که ممکنه برات پیش بیاد</h3>
         <div class="faq-list">
@@ -437,7 +604,8 @@
       <div class="room-subbar">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button id="leaveBtn" class="btn btn-outline btn-sm" type="button">← خروج</button>
-          <span class="code-pill" id="roomCodePill" title="کلیک برای کپی">------ 📋</span>
+          <span class="code-pill" id="roomCodePill" title="کلیک برای کپی کد">------ 📋</span>
+          <button id="copyInviteBtn" class="btn btn-outline btn-sm" type="button" title="کپی لینک دعوت مستقیم (همراه با آدرس سرور شخصی)">🔗 لینک دعوت</button>
           <button id="participantsPill" class="badge" type="button" style="cursor:pointer;border:1px solid var(--border);" title="مشاهده اعضای اتاق">1 نفر 👥</button>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -453,6 +621,10 @@
           <button id="shareScreenBtn" class="btn btn-primary btn-sm" type="button" title="اشتراک پنجره پلیر با صدا (حتی MKV) مستقیم برای اتاق">🖥️ پخش زنده پنجره فیلم</button>
           <button id="shareFileP2pBtn" class="btn btn-outline btn-sm" type="button" title="پخش زنده فایل MP4/WebM انتخاب‌شده برای کل اتاق">📡 پخش زنده فایل</button>
           <button id="stopLiveBtn" class="btn btn-danger btn-sm hidden" type="button">⏹️ توقف پخش زنده</button>
+          <button id="voiceJoinBtn" class="btn btn-outline btn-sm" type="button" title="ویس چت زنده بدون نیاز به فیلترشکن">🎙️ ویس چت</button>
+          <button id="voiceMuteBtn" class="btn btn-outline btn-sm hidden" type="button" title="قطع/وصل میکروفون">🎤 میکروفون باز</button>
+          <span id="voiceCountBadge" class="badge hidden" style="border-color:rgba(46,213,115,0.5);color:#7bed9f;">🎙️ 0</span>
+          <button id="cinemaBtn" class="btn btn-outline btn-sm" type="button" title="تاریک کردن اطراف برای تمرکز روی فیلم">🌙 سینما</button>
           <button id="countdownBtn" class="btn btn-outline btn-sm" type="button">⏱️ ۳-۲-۱</button>
         </div>
       </div>
@@ -464,8 +636,8 @@
       <input id="localVideoInput" type="file" accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.m4v" class="hidden" />
       <input id="subtitleFileInput" type="file" accept=".srt,.vtt" class="hidden" />
 
-      <!-- Video Stage -->
-      <div class="video-stage" id="videoStage">
+      <!-- Video Stage (with auto-hiding bottom controls & proper fullscreen) -->
+      <div class="video-stage no-video" id="videoStage">
         <video id="videoEl" playsinline class="hidden"></video>
         <div class="empty-stage" id="emptyStage">
           <div style="font-size:46px;margin-bottom:8px;">🎬</div>
@@ -478,7 +650,7 @@
           </div>
         </div>
         <div class="sync-pill hidden" id="syncPill">🔄 همگام</div>
-        <div class="live-pill hidden" id="liveBadge">🔴 پخش زنده P2P</div>
+        <div class="live-pill hidden" id="liveBadge">🔴 پخش زنده</div>
         <div class="tap-live-overlay hidden" id="tapLiveOverlay">
           <div style="font-size:38px;">🔊</div>
           <div style="font-weight:800;font-size:14px;">پخش زنده آماده است!</div>
@@ -488,28 +660,42 @@
           <div class="countdown-circle" id="countdownNum">3</div>
         </div>
         <div class="reactions-layer" id="reactionsLayer"></div>
-      </div>
 
-      <!-- Controls Bar -->
-      <div class="controls-bar">
-        <div class="timeline-row">
-          <span class="time-label" id="curTimeLabel">00:00</span>
-          <input id="seekSlider" type="range" min="0" max="100" step="0.2" value="0" />
-          <span class="time-label" id="durTimeLabel">00:00</span>
-        </div>
-        <div class="controls-row">
-          <button id="playPauseBtn" class="btn btn-primary btn-icon" type="button">▶</button>
-          <button id="back10Btn" class="btn btn-outline btn-sm" type="button">-10s</button>
-          <button id="fwd10Btn" class="btn btn-outline btn-sm" type="button">+10s</button>
-          <span style="font-size:14px;">🔊</span>
-          <input id="volSlider" type="range" min="0" max="1" step="0.05" value="1" style="width:76px;accent-color:#fff;" />
-          <div class="spacer"></div>
-          <div id="subOffsetBox" class="hidden" style="display:flex;align-items:center;gap:4px;">
-            <span class="badge" id="subOffsetLabel">زیرنویس: 0.0s</span>
-            <button id="subMinusBtn" class="btn btn-outline btn-sm" type="button">-0.5s</button>
-            <button id="subPlusBtn" class="btn btn-outline btn-sm" type="button">+0.5s</button>
+        <!-- Auto-hiding Bottom Controls Bar inside Video Stage -->
+        <div class="controls-bar" id="controlsBar">
+          <div class="timeline-row">
+            <span class="time-label" id="curTimeLabel">00:00</span>
+            <input id="seekSlider" type="range" min="0" max="100" step="0.2" value="0" />
+            <span class="time-label" id="durTimeLabel">00:00</span>
           </div>
-          <button id="fsBtn" class="btn btn-outline btn-sm" type="button">⛶ تمام‌صفحه</button>
+          <div class="controls-row">
+            <button id="playPauseBtn" class="btn btn-primary btn-icon" type="button">▶</button>
+            <button id="back10Btn" class="btn btn-outline btn-sm" type="button">-10s</button>
+            <button id="fwd10Btn" class="btn btn-outline btn-sm" type="button">+10s</button>
+            <span style="font-size:14px;">🔊</span>
+            <input id="volSlider" type="range" min="0" max="1" step="0.05" value="1" style="width:76px;accent-color:#fff;" />
+            <div class="spacer"></div>
+            <div id="subOffsetBox" class="hidden" style="display:flex;align-items:center;gap:4px;">
+              <span class="badge" id="subOffsetLabel">زیرنویس: 0.0s</span>
+              <button id="subMinusBtn" class="btn btn-outline btn-sm" type="button">-0.5s</button>
+              <button id="subPlusBtn" class="btn btn-outline btn-sm" type="button">+0.5s</button>
+            </div>
+            <button id="fsChatToggleBtn" class="btn btn-outline btn-sm" type="button" title="نمایش/مخفی کردن چت کنار ویدیو">💬 چت</button>
+            <button id="fsBtn" class="btn btn-outline btn-sm" type="button">⛶ تمام‌صفحه</button>
+          </div>
+        </div>
+
+        <!-- Kick / YouTube Live Style Fullscreen Side Chat Drawer -->
+        <div id="fsChatDrawer" class="fs-chat-drawer hidden-drawer">
+          <div class="fs-chat-head">
+            <span>💬 چت زنده اتاق</span>
+            <button id="fsChatCloseBtn" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px;">✕</button>
+          </div>
+          <div id="fsChatList" class="fs-chat-list"></div>
+          <form id="fsChatForm" class="fs-chat-form">
+            <input id="fsChatInput" type="text" placeholder="پیام بفرست..." autocomplete="off" />
+            <button class="btn btn-primary btn-sm" type="submit" style="padding:6px 10px;">ارسال</button>
+          </form>
         </div>
       </div>
     </div>
@@ -525,6 +711,12 @@
       <!-- Chat Tab -->
       <div id="tabChat" style="display:flex;flex-direction:column;flex:1;min-height:0;">
         <div class="reactions-strip" id="reactionsStrip"></div>
+        <div class="quick-chips" id="quickChips">
+          <button type="button" class="qchip" data-text="😍 این صحنه رو!">😍 این صحنه رو!</button>
+          <button type="button" class="qchip" data-text="😂 دوباره ببین!">😂 دوباره ببین!</button>
+          <button type="button" class="qchip" data-text="😱 یا خدا!">😱 یا خدا!</button>
+          <button type="button" class="qchip" data-text="🔥 چه خفن بود!">🔥 چه خفن بود!</button>
+        </div>
         <div class="panel-body" id="chatMessages"></div>
         <div class="typing-bar" id="typingBar"></div>
         <form class="chat-form" id="chatForm">
@@ -563,14 +755,18 @@
   <!-- Server Settings Modal -->
   <div id="serverModal" class="modal-backdrop hidden">
     <div class="modal">
-      <h3>⚙️ تنظیمات آدرس سرور ببینیم</h3>
+      <h3>⚙️ تنظیمات سرور ببینیم</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">اگه برای خودت و پارتنرت یه سرور رایگان شخصی (مثلاً روی Render یا Railway) ساختی، آدرسش رو اینجا بزن و با دکمه <strong>«🔗 لینک دعوت»</strong> بفرست تا دوستت بدون هیچ تنظیمی مستقیم وصل بشه!</p>
       <div class="field">
-        <label>آدرس سرور Sync:</label>
-        <input id="serverUrlInput" class="input" style="direction:ltr;" />
+        <label>آدرس سرور:</label>
+        <input id="serverUrlInput" class="input" style="direction:ltr;" placeholder="https://your-server.onrender.com" />
       </div>
-      <div class="modal-actions">
-        <button id="serverCancelBtn" class="btn btn-outline btn-sm" type="button">بی‌خیال</button>
-        <button id="serverSaveBtn" class="btn btn-primary btn-sm" type="button">ذخیره</button>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button id="serverResetBtn" class="btn btn-outline btn-sm" type="button">بازگشت به سرور پیش‌فرض</button>
+        <div style="display:flex;gap:8px;">
+          <button id="serverCancelBtn" class="btn btn-outline btn-sm" type="button">بی‌خیال</button>
+          <button id="serverSaveBtn" class="btn btn-primary btn-sm" type="button">ذخیره</button>
+        </div>
       </div>
     </div>
   </div>
@@ -660,12 +856,18 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const RELEASES_BASE = 'https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download';
-    const APK_URL = `${RELEASES_BASE}/bebineem-android.apk`;
-    const WIN_URL = `${RELEASES_BASE}/bebineem-windows-x64.zip`;
+    const RELEASES_API = 'https://api.github.com/repos/hiddenpni-maker/bebineem-app/releases/latest';
     const RELEASES_PAGE = 'https://github.com/hiddenpni-maker/bebineem-app/releases/latest';
+    let APK_URL = RELEASES_PAGE;
+    let WIN_URL = RELEASES_PAGE;
+    let LATEST_TAG = 'v2.6.0';
     const DEFAULT_SERVER = 'https://bebineem-production.up.railway.app';
 
+    const _urlParams = new URLSearchParams(location.search);
+    const _paramServer = (_urlParams.get('server') || '').trim().replace(/\/+$/, '');
+    if (/^https?:\/\/.+/i.test(_paramServer)) {
+      localStorage.setItem('bebineem_server_url', _paramServer);
+    }
     let serverUrl = localStorage.getItem('bebineem_server_url') || DEFAULT_SERVER;
     let socket = null;
     let currentRoom = null;
@@ -725,6 +927,25 @@
       }
     }
     setupSmartOsDownloads();
+    async function loadLatestReleaseAssets() {
+      try {
+        const res = await fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.tag_name) LATEST_TAG = data.tag_name;
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const arm64 = assets.find((a) => /arm64-v8a\.apk$/i.test(a.name));
+        const univ = assets.find((a) => /universal\.apk$/i.test(a.name)) || assets.find((a) => /\.apk$/i.test(a.name));
+        const win = assets.find((a) => /windows.*\.zip$/i.test(a.name)) || assets.find((a) => /\.zip$/i.test(a.name));
+        if (arm64 || univ) APK_URL = (arm64 || univ).browser_download_url;
+        if (win) WIN_URL = win.browser_download_url;
+        setupSmartOsDownloads();
+        if (LATEST_TAG) {
+          $('topDownloadLabel').textContent += ` (${LATEST_TAG})`;
+        }
+      } catch (_) {}
+    }
+    loadLatestReleaseAssets();
 
     // --- 2. Helpers ---
     let toastTimer = null;
@@ -908,10 +1129,20 @@
             applySubtitleToVideo(currentRoom.subtitle);
           }
         });
+        socket.on('voice:peer_joined', () => {
+          restartVoiceChunkHeader();
+        });
+        socket.on('voice:peer_left', (evt) => {
+          if (evt && evt.peerId) removeRemoteVoicePlayer(evt.peerId);
+        });
+        socket.on('voice:chunk', (evt) => {
+          if (evt && evt.senderId && evt.chunk) handleIncomingVoiceChunk(evt);
+        });
         socket.on('chat:message', (msg) => {
           if (!currentRoom) return;
           currentRoom.recentMessages.push(msg);
-          renderChat();
+          renderVoiceUi();
+      renderChat();
         });
         socket.on('chat:typing', (evt) => {
           clearTimeout(typingTimer);
@@ -1036,10 +1267,87 @@
     $('seekSlider').addEventListener('input', () => { draggingSeek = true; $('curTimeLabel').textContent = fmtTime($('seekSlider').value); });
     $('seekSlider').addEventListener('change', () => { draggingSeek = false; if (loadedSrc) sendSync(!videoEl.paused, parseFloat($('seekSlider').value)); });
     $('volSlider').addEventListener('input', () => { videoEl.volume = parseFloat($('volSlider').value); });
-    $('fsBtn').onclick = () => {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else $('videoStage').requestFullscreen().catch(() => {});
-    };
+    let controlsHideTimer = null;
+    let hoveringControls = false;
+
+    function updateStageVideoPresence() {
+      const hasVideo = !$('videoEl').classList.contains('hidden');
+      $('videoStage').classList.toggle('no-video', !hasVideo);
+      if (!hasVideo) {
+        $('videoStage').classList.remove('controls-hidden');
+      }
+    }
+
+    function showControlsTemporarily() {
+      const stage = $('videoStage');
+      stage.classList.remove('controls-hidden');
+      clearTimeout(controlsHideTimer);
+      if (!videoEl.paused && !hoveringControls && !$('videoEl').classList.contains('hidden')) {
+        controlsHideTimer = setTimeout(() => {
+          if (!videoEl.paused && !hoveringControls && !draggingSeek) {
+            stage.classList.add('controls-hidden');
+          }
+        }, 2500);
+      }
+    }
+
+    $('videoStage').addEventListener('mousemove', showControlsTemporarily);
+    $('videoStage').addEventListener('touchstart', showControlsTemporarily, { passive: true });
+    $('videoStage').addEventListener('click', (e) => {
+      if (e.target === videoEl) showControlsTemporarily();
+    });
+    $('controlsBar').addEventListener('mouseenter', () => { hoveringControls = true; showControlsTemporarily(); });
+    $('controlsBar').addEventListener('mouseleave', () => { hoveringControls = false; showControlsTemporarily(); });
+    videoEl.addEventListener('play', () => { updateStageVideoPresence(); showControlsTemporarily(); });
+    videoEl.addEventListener('pause', () => { clearTimeout(controlsHideTimer); $('videoStage').classList.remove('controls-hidden'); });
+    videoEl.addEventListener('loadedmetadata', updateStageVideoPresence);
+
+    function toggleFullscreen() {
+      const stage = $('videoStage');
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fsEl) {
+        (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+      } else if (stage.requestFullscreen) {
+        stage.requestFullscreen().catch(() => {});
+      } else if (stage.webkitRequestFullscreen) {
+        stage.webkitRequestFullscreen();
+      } else if (videoEl.webkitEnterFullscreen) {
+        videoEl.webkitEnterFullscreen();
+      }
+    }
+
+    function updateFsButtonLabel() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      $('fsBtn').textContent = isFs ? '✕ خروج تمام‌صفحه' : '⛶ تمام‌صفحه';
+      showControlsTemporarily();
+    }
+
+    document.addEventListener('fullscreenchange', updateFsButtonLabel);
+    document.addEventListener('webkitfullscreenchange', updateFsButtonLabel);
+    $('fsBtn').onclick = toggleFullscreen;
+    videoEl.addEventListener('dblclick', toggleFullscreen);
+
+    document.addEventListener('keydown', (e) => {
+      if (!currentRoom || $('videoEl').classList.contains('hidden')) return;
+      const tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (loadedSrc) sendSync(videoEl.paused, videoEl.currentTime || 0);
+        showControlsTemporarily();
+      } else if (e.code === 'ArrowLeft' && loadedSrc) {
+        sendSync(!videoEl.paused, (videoEl.currentTime || 0) - 10);
+        showControlsTemporarily();
+      } else if (e.code === 'ArrowRight' && loadedSrc) {
+        sendSync(!videoEl.paused, (videoEl.currentTime || 0) + 10);
+        showControlsTemporarily();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
+      }
+    });
+
+    // Observe hidden class changes on videoEl so controls appear/hide cleanly
+    new MutationObserver(updateStageVideoPresence).observe(videoEl, { attributes: true, attributeFilter: ['class'] });
 
     // --- 6. Room Rendering ---
     function renderRoom() {
@@ -1095,18 +1403,35 @@
       renderQueue();
     }
 
+    function fmtMsgTime(ms) {
+      if (!ms) return '';
+      try {
+        const d = new Date(ms);
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      } catch (_) { return ''; }
+    }
+
     function renderChat() {
       const box = $('chatMessages');
+      const fsBox = $('fsChatList');
       const msgs = (currentRoom && currentRoom.recentMessages) || [];
       if (msgs.length === 0) {
-        box.innerHTML = '<div style="text-align:center;color:var(--muted);margin-top:40px;font-size:13px;">گپ رو شروع کن یا یه ری‌اکشن بفرست!</div>';
+        const emptyHtml = '<div style="text-align:center;color:var(--muted);margin-top:40px;font-size:13px;">گپ رو شروع کن یا یه ری‌اکشن بفرست!</div>';
+        box.innerHTML = emptyHtml;
+        if (fsBox) fsBox.innerHTML = emptyHtml;
         return;
       }
-      box.innerHTML = msgs.map((m) => {
+      const markup = msgs.map((m) => {
         const me = socket && m.senderId === socket.id;
-        return `<div class="msg ${me ? 'me' : ''}"><div class="msg-author">${escapeHtml(m.senderName)}</div><div>${escapeHtml(m.text)}</div></div>`;
+        const t = fmtMsgTime(m.sentAtMs);
+        return `<div class="msg ${me ? 'me' : ''}"><div class="msg-head"><span class="msg-author">${escapeHtml(m.senderName)}</span><span class="msg-time">${t}</span></div><div>${escapeHtml(m.text)}</div></div>`;
       }).join('');
+      box.innerHTML = markup;
       box.scrollTop = box.scrollHeight;
+      if (fsBox) {
+        fsBox.innerHTML = markup;
+        fsBox.scrollTop = fsBox.scrollHeight;
+      }
     }
 
     function renderPoll() {
@@ -1747,6 +2072,29 @@
       navigator.clipboard.writeText(currentRoom.code).then(() => showToast('کد ۶ رقمی اتاق کپی شد!'));
     };
 
+    $('copyInviteBtn').onclick = () => {
+      if (!currentRoom) return;
+      const base = location.origin + location.pathname;
+      const isCustomServer = serverUrl && serverUrl.replace(/\/+$/, '') !== DEFAULT_SERVER;
+      const inviteUrl = isCustomServer
+        ? `${base}?server=${encodeURIComponent(serverUrl)}#room=${currentRoom.code}`
+        : `${base}#room=${currentRoom.code}`;
+      navigator.clipboard.writeText(inviteUrl).then(() => {
+        showToast(isCustomServer
+          ? '🔗 لینک دعوت (همراه با آدرس سرور شخصی) کپی شد!'
+          : '🔗 لینک دعوت مستقیم اتاق کپی شد!');
+      }).catch(() => showToast('کپی انجام نشد؛ کد اتاق را دستی کپی کن.'));
+    };
+
+    $('serverResetBtn').onclick = () => {
+      serverUrl = DEFAULT_SERVER;
+      localStorage.removeItem('bebineem_server_url');
+      $('serverUrlInput').value = DEFAULT_SERVER;
+      if (socket) { socket.disconnect(); socket = null; }
+      $('serverModal').classList.add('hidden');
+      showToast('آدرس سرور به حالت پیش‌فرض برگشت.');
+    };
+
     $('hostOnlyChk').onchange = (e) => socket && socket.emit('room:set_control_mode', { hostOnlyControl: e.target.checked });
     $('countdownBtn').onclick = () => socket && socket.emit('room:countdown', { seconds: 3 });
 
@@ -1867,6 +2215,215 @@
       document.querySelector('[data-i18n="homeSub"]').textContent = isPersian ? 'بدون ثبت‌نام و رمز؛ اتاق بساز، کد ۶ رقمی رو بفرست و با هم ببینین.' : 'No sign-up or password. Create a room, share the 6-char code, and play.';
       document.querySelector('[data-i18n="createRoom"]').textContent = isPersian ? 'ساخت اتاق جدید با یک کلیک' : 'Create Room in 1 Click';
       document.querySelector('[data-i18n="joinRoom"]').textContent = isPersian ? 'ورود به اتاق' : 'Join Room';
+    };
+
+    // --- v2.6.0: Kick/YouTube Live Fullscreen Side Chat, Cinema Mode, Quick Chips & VPN-Free Voice Chat ---
+    let fsChatOpen = false;
+    function setFsChatOpen(open) {
+      fsChatOpen = Boolean(open);
+      $('fsChatDrawer').classList.toggle('hidden-drawer', !fsChatOpen);
+      $('videoStage').classList.toggle('fs-chat-open', fsChatOpen);
+      $('fsChatToggleBtn').style.borderColor = fsChatOpen ? 'var(--primary)' : '';
+      if (fsChatOpen) {
+        const fsBox = $('fsChatList');
+        if (fsBox) fsBox.scrollTop = fsBox.scrollHeight;
+      }
+    }
+    $('fsChatToggleBtn').onclick = () => setFsChatOpen(!fsChatOpen);
+    $('fsChatCloseBtn').onclick = () => setFsChatOpen(false);
+    $('fsChatForm').onsubmit = (e) => {
+      e.preventDefault();
+      const inp = $('fsChatInput');
+      const text = inp.value.trim();
+      if (!text || !socket || !socket.connected) return;
+      socket.emit('chat:send', { text });
+      inp.value = '';
+    };
+
+    $('cinemaBtn').onclick = () => {
+      const on = document.body.classList.toggle('cinema-mode');
+      $('cinemaBtn').textContent = on ? '☀️ عادی' : '🌙 سینما';
+    };
+
+    document.querySelectorAll('#quickChips .qchip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const text = btn.getAttribute('data-text');
+        if (text && socket && socket.connected) socket.emit('chat:send', { text });
+      });
+    });
+
+    // --- VPN-Free Voice Chat Engine (Opus WebM over WSS Port 443) ---
+    let voiceJoined = false;
+    let voiceMuted = false;
+    let localVoiceStream = null;
+    let voiceRecorder = null;
+    let voiceMime = 'audio/webm;codecs=opus';
+    let voiceInitSent = false;
+    const remoteVoicePlayers = new Map();
+
+    function pickVoiceMime() {
+      if (typeof MediaRecorder === 'undefined') return '';
+      const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+      for (const m of list) {
+        if (MediaRecorder.isTypeSupported(m)) return m;
+      }
+      return '';
+    }
+
+    function startVoiceRecorder() {
+      if (!localVoiceStream || !voiceJoined || voiceMuted) return;
+      stopVoiceRecorderOnly();
+      voiceMime = pickVoiceMime();
+      if (!voiceMime) return;
+      voiceInitSent = false;
+      try {
+        voiceRecorder = new MediaRecorder(localVoiceStream, { mimeType: voiceMime, audioBitsPerSecond: 24000 });
+        voiceRecorder.ondataavailable = async (e) => {
+          if (!voiceJoined || voiceMuted || !socket || !socket.connected || !e.data || e.data.size === 0) return;
+          const isInit = !voiceInitSent;
+          voiceInitSent = true;
+          try {
+            const buf = await e.data.arrayBuffer();
+            socket.emit('voice:chunk', { mimeType: voiceMime, isInit, chunk: buf });
+          } catch (_) {}
+        };
+        voiceRecorder.start(260);
+      } catch (_) {}
+    }
+
+    function stopVoiceRecorderOnly() {
+      if (voiceRecorder) {
+        try { if (voiceRecorder.state !== 'inactive') voiceRecorder.stop(); } catch (_) {}
+        voiceRecorder = null;
+      }
+    }
+
+    function restartVoiceChunkHeader() {
+      if (voiceJoined && !voiceMuted && localVoiceStream) {
+        setTimeout(() => startVoiceRecorder(), 150);
+      }
+    }
+
+    async function joinVoiceChat() {
+      if (!socket || !socket.connected || !currentRoom) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return showToast('مرورگر این دستگاه از میکروفون پشتیبانی نمی‌کنه.');
+      }
+      try {
+        localVoiceStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        voiceJoined = true;
+        voiceMuted = false;
+        socket.emit('voice:join');
+        startVoiceRecorder();
+        renderVoiceUi();
+        showToast('🎙️ وارد ویس چت شدی (بدون نیاز به فیلترشکن)!');
+      } catch (err) {
+        showToast('اجازه دسترسی به میکروفون داده نشد.');
+      }
+    }
+
+    function leaveVoiceChat(notifyServer = true) {
+      stopVoiceRecorderOnly();
+      if (localVoiceStream) {
+        localVoiceStream.getTracks().forEach((t) => t.stop());
+        localVoiceStream = null;
+      }
+      voiceJoined = false;
+      voiceMuted = false;
+      if (notifyServer && socket && socket.connected) {
+        socket.emit('voice:leave');
+      }
+      for (const peerId of Array.from(remoteVoicePlayers.keys())) {
+        removeRemoteVoicePlayer(peerId);
+      }
+      renderVoiceUi();
+    }
+
+    function removeRemoteVoicePlayer(peerId) {
+      const entry = remoteVoicePlayers.get(peerId);
+      if (!entry) return;
+      try { entry.audio.pause(); entry.audio.src = ''; entry.audio.remove(); } catch (_) {}
+      try { if (entry.url) URL.revokeObjectURL(entry.url); } catch (_) {}
+      remoteVoicePlayers.delete(peerId);
+    }
+
+    function ensureRemoteVoicePlayer(senderId, mimeType) {
+      let entry = remoteVoicePlayers.get(senderId);
+      if (entry) return entry;
+      if (typeof MediaSource === 'undefined' || !MediaSource.isTypeSupported(mimeType)) return null;
+      const ms = new MediaSource();
+      const url = URL.createObjectURL(ms);
+      const audio = document.createElement('audio');
+      audio.autoplay = true;
+      audio.playsInline = true;
+      audio.src = url;
+      audio.style.display = 'none';
+      document.body.appendChild(audio);
+      entry = { ms, url, audio, sb: null, queue: [], ready: false };
+      ms.addEventListener('sourceopen', () => {
+        try {
+          entry.sb = ms.addSourceBuffer(mimeType);
+          entry.sb.mode = 'sequence';
+          entry.ready = true;
+          entry.sb.addEventListener('updateend', () => flushVoiceQueue(entry));
+          flushVoiceQueue(entry);
+        } catch (_) {}
+      });
+      remoteVoicePlayers.set(senderId, entry);
+      audio.play().catch(() => {});
+      return entry;
+    }
+
+    function flushVoiceQueue(entry) {
+      if (!entry || !entry.ready || !entry.sb || entry.sb.updating || entry.queue.length === 0) return;
+      const buf = entry.queue.shift();
+      try {
+        entry.sb.appendBuffer(buf);
+        const a = entry.audio;
+        if (a.buffered.length > 0) {
+          const end = a.buffered.end(a.buffered.length - 1);
+          if (end - a.currentTime > 1.2) a.currentTime = Math.max(0, end - 0.25);
+        }
+      } catch (_) {}
+    }
+
+    function handleIncomingVoiceChunk(evt) {
+      const mime = evt.mimeType || 'audio/webm;codecs=opus';
+      if (evt.isInit) removeRemoteVoicePlayer(evt.senderId);
+      const entry = ensureRemoteVoicePlayer(evt.senderId, mime);
+      if (!entry) return;
+      const bytes = evt.chunk instanceof ArrayBuffer ? new Uint8Array(evt.chunk) : new Uint8Array(evt.chunk.data || evt.chunk);
+      entry.queue.push(bytes);
+      if (entry.queue.length > 15) entry.queue.shift();
+      flushVoiceQueue(entry);
+    }
+
+    function renderVoiceUi() {
+      const list = (currentRoom && currentRoom.voiceParticipants) || [];
+      const btn = $('voiceJoinBtn');
+      const muteBtn = $('voiceMuteBtn');
+      const badge = $('voiceCountBadge');
+      btn.classList.toggle('voice-active-btn', voiceJoined);
+      btn.textContent = voiceJoined ? '📞 قطع ویس' : '🎙️ ویس چت';
+      muteBtn.classList.toggle('hidden', !voiceJoined);
+      muteBtn.textContent = voiceMuted ? '🔇 میوت شده' : '🎤 میکروفون باز';
+      badge.classList.toggle('hidden', list.length === 0);
+      badge.textContent = `🎙️ ${list.length} نفر`;
+    }
+
+    $('voiceJoinBtn').onclick = () => {
+      if (voiceJoined) leaveVoiceChat(true);
+      else joinVoiceChat();
+    };
+    $('voiceMuteBtn').onclick = () => {
+      if (!voiceJoined) return;
+      voiceMuted = !voiceMuted;
+      if (socket && socket.connected) socket.emit('voice:mute', { muted: voiceMuted });
+      if (voiceMuted) stopVoiceRecorderOnly();
+      else startVoiceRecorder();
+      renderVoiceUi();
     };
   </script>
 </body>

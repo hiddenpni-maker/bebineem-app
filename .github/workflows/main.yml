@@ -1,111 +1,162 @@
-name: Build & Release Bebineem
+name: Build & Release Bebineem (Android & Windows)
 
 on:
   push:
-    branches: [ main ]
-    tags: [ "v*" ]
+    tags:
+      - 'v*'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release Tag (e.g. v2.6.0)'
+        required: true
+        default: 'v2.6.0'
 
 permissions:
   contents: write
 
 jobs:
-  build-android:
+  build_android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Extract & Build Android (v8a + v7a + Universal)
+          cache: true
+
+      - name: Determine Release Tag
+        id: tag
         run: |
-          mkdir -p bebineem_src "$GITHUB_WORKSPACE/android-apks"
-          unzip -q bebineem-v2.2.zip -d bebineem_src
-          cd bebineem_src/bebineem/app
-          flutter create --platforms=android --org ir.bebineem --project-name bebineem .
-          python3 - << 'PY'
-          import os, shutil
-          manifest = "android/app/src/main/AndroidManifest.xml"
-          with open(manifest, "r", encoding="utf-8") as f:
-              txt = f.read()
-          perms = (
-              '    <uses-permission android:name="android.permission.INTERNET"/>\n'
-              '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n'
-          )
-          if "android.permission.INTERNET" not in txt:
-              txt = txt.replace("<application", perms + "    <application", 1)
-          if "usesCleartextTraffic" not in txt:
-              txt = txt.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
-          with open(manifest, "w", encoding="utf-8") as f:
-              f.write(txt)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "TAG=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "TAG=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
 
-          icon_src = "../assets/app_icon.png"
-          res_dir = "android/app/src/main/res"
-          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
-          if os.path.exists(anydpi):
-              shutil.rmtree(anydpi)
-          for d in os.listdir(res_dir):
-              if d.startswith("mipmap-"):
-                  dst = os.path.join(res_dir, d, "ic_launcher.png")
-                  shutil.copyfile(icon_src, dst)
-          PY
+      - name: Generate Android Platform & App Icon
+        working-directory: app
+        run: |
+          flutter create --platforms=android --org=ir.bebineem --project-name=bebineem .
           flutter pub get
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+          if [ -f ../assets/app_icon.png ]; then
+            cp ../assets/app_icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          fi
+          # Ensure INTERNET permission is present in AndroidManifest.xml
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' "$MANIFEST"
+          fi
+          if ! grep -q "android.permission.REQUEST_INSTALL_PACKAGES" "$MANIFEST"; then
+            sed -i 's/<application/<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\/>\n    <application/' "$MANIFEST"
+          fi
 
-          # 1) Split APKs: arm64-v8a & armeabi-v7a
+      - name: Build Split APKs & Universal APK
+        working-directory: app
+        run: |
+          TAG="${{ steps.tag.outputs.TAG }}"
           flutter build apk --release --split-per-abi
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$GITHUB_WORKSPACE/android-apks/bebineem-android-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "$GITHUB_WORKSPACE/android-apks/bebineem-android-armeabi-v7a.apk"
-
-          # 2) Universal APK (works on all Android CPUs)
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/android-apks/bebineem-android-universal.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/android-apks/bebineem-android.apk"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bebineem-android
-          path: android-apks/*.apk
+          mkdir -p ../release_assets
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "../release_assets/Bebineem-${TAG}-Android-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "../release_assets/Bebineem-${TAG}-Android-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "../release_assets/Bebineem-${TAG}-Android-universal.apk"
+          ls -lh ../release_assets
 
-  build-windows:
+      - name: Upload Android Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apks
+          path: release_assets/*.apk
+
+  build_windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Extract & Build Windows
+          cache: true
+
+      - name: Determine Release Tag
+        id: tag
         shell: pwsh
         run: |
-          Expand-Archive -Path bebineem-v2.2.zip -DestinationPath bebineem_src -Force
-          Set-Location bebineem_src/bebineem/app
-          flutter create --platforms=windows --org ir.bebineem --project-name bebineem .
-          Copy-Item "../assets/app_icon.ico" -Destination "windows/runner/resources/app_icon.ico" -Force
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            "TAG=${{ github.event.inputs.release_tag }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            "TAG=${env:GITHUB_REF_NAME}" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Generate Windows Platform & Build Release
+        working-directory: app
+        shell: pwsh
+        run: |
+          flutter create --platforms=windows --org=ir.bebineem --project-name=bebineem .
+          if (Test-Path "..\assets\app_icon.ico") {
+            Copy-Item "..\assets\app_icon.ico" "windows\runner\resources\app_icon.ico" -Force
+          }
           flutter pub get
           flutter build windows --release
-          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "$env:GITHUB_WORKSPACE/bebineem-windows-x64.zip" -Force
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bebineem-windows
-          path: bebineem-windows-x64.zip
+          $tag = "${{ steps.tag.outputs.TAG }}"
+          New-Item -ItemType Directory -Force -Path "..\release_assets" | Out-Null
+          $outZip = "..\release_assets\Bebineem-$tag-Windows-x64.zip"
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath $outZip -Force
+          Get-Item $outZip
 
-  publish-release:
-    needs: [ build-android, build-windows ]
-    if: startsWith(github.ref, 'refs/tags/v')
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-zip
+          path: release_assets/*.zip
+
+  publish_release:
+    needs: [build_android, build_windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
         with:
-          path: artifacts
+          path: all_assets
+          merge-multiple: true
+
+      - name: Determine Release Tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "TAG=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "TAG=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
-          files: |
-            artifacts/bebineem-android/bebineem-android-arm64-v8a.apk
-            artifacts/bebineem-android/bebineem-android-armeabi-v7a.apk
-            artifacts/bebineem-android/bebineem-android-universal.apk
-            artifacts/bebineem-android/bebineem-android.apk
-            artifacts/bebineem-windows/bebineem-windows-x64.zip
+          tag_name: ${{ steps.tag.outputs.TAG }}
+          name: "ببینیم (Bebineem) ${{ steps.tag.outputs.TAG }}"
+          body: |
+            ### 🎬 تغییرات نسخه ${{ steps.tag.outputs.TAG }}
+            - 🎙️ **ویس چت زنده بدون فیلترشکن** (روی پورت امن ۴۴۳)
+            - 💬 **چت کنار ویدیو در حالت تمام‌صفحه** (شبیه Kick و YouTube Live) + **ساعت ارسال پیام‌ها**
+            - 🛡️ **کنترل کامل میزبان**: تأیید ورود مهمان، اخراج (Kick) و بستن اتاق برای همه
+            - 🦊 **آپدیتر درون‌برنامه‌ای مثل دیسکورد** (اتصال مستقیم به آخرین نسخه گیت‌هاب)
+            - 🎨 **رفع شلوغی آیکون‌ها در اندروید** + نوار کنترل خودکار پایین ویدیو
+            - 📖 **راهنمای تصویری و موشن‌گرافیکی** تفاوت حالت همگام‌سازی (~۰ مگابایت نت) و پخش زنده
+            - 📢 کانال تلگرام ما: https://t.me/otaqe_pni
+
+            ---
+            ### 📦 راهنمای انتخاب فایل دانلود
+            - **اندروید (گوشی‌های جدید — پیشنهادی و کم‌حجم‌تر):** `Bebineem-${{ steps.tag.outputs.TAG }}-Android-arm64-v8a.apk`
+            - **اندروید (همه‌کاره برای همه گوشی‌ها):** `Bebineem-${{ steps.tag.outputs.TAG }}-Android-universal.apk`
+            - **ویندوز (۶۴ بیتی):** `Bebineem-${{ steps.tag.outputs.TAG }}-Windows-x64.zip`
+          files: all_assets/*
+          make_latest: true
