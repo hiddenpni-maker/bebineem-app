@@ -1,67 +1,67 @@
+import 'package:bebineem/core/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bebineem/core/models/room_models.dart';
-import 'package:bebineem/features/player/sync_engine.dart';
 
 void main() {
-  group('SmoothSyncEngine', () {
-    test('ignores micro drift under 0.3s', () {
-      const state = PlaybackStateModel(
-        isPlaying: true,
-        positionSec: 100.0,
-        updatedAtMs: 10000,
-      );
-      final decision = SmoothSyncEngine.evaluate(
-        localPositionSec: 99.85,
-        remoteState: state,
-        estimatedServerNowMs: 10000,
-      );
-      expect(decision.action, SyncActionType.none);
-      expect(decision.targetRate, 1.0);
+  group('SyncEngine', () {
+    test('picks the lowest-RTT sample for the clock offset', () {
+      final SyncEngine e = SyncEngine();
+      e.addSample(1000, 1400, 1200);
+      e.addSample(2000, 2550, 2020);
+      expect(e.offsetMs, closeTo(540, 0.001));
     });
 
-    test('speeds up smoothly to 1.05x when behind by 0.8s', () {
-      const state = PlaybackStateModel(
-        isPlaying: true,
-        positionSec: 100.0,
-        updatedAtMs: 10000,
-      );
-      final decision = SmoothSyncEngine.evaluate(
-        localPositionSec: 99.2,
-        remoteState: state,
-        estimatedServerNowMs: 10000,
-      );
-      expect(decision.action, SyncActionType.smoothSpeedUp);
-      expect(decision.targetRate, 1.05);
+    test('rejects absurd round trips', () {
+      final SyncEngine e = SyncEngine();
+      e.addSample(0, 1000, 9000);
+      expect(e.offsetMs, 0);
     });
 
-    test('slows down smoothly to 0.95x when ahead by 1.0s', () {
-      const state = PlaybackStateModel(
-        isPlaying: true,
-        positionSec: 100.0,
-        updatedAtMs: 10000,
+    test('paused rooms keep the exact position', () {
+      final SyncEngine e = SyncEngine();
+      expect(
+        e.targetPosition(
+            position: 42.5, serverTime: 1000, playing: false, localNowMs: 99999),
+        42.5,
       );
-      final decision = SmoothSyncEngine.evaluate(
-        localPositionSec: 101.0,
-        remoteState: state,
-        estimatedServerNowMs: 10000,
-      );
-      expect(decision.action, SyncActionType.smoothSlowDown);
-      expect(decision.targetRate, 0.95);
     });
 
-    test('triggers hard seek when drift exceeds 2.5s', () {
-      const state = PlaybackStateModel(
-        isPlaying: true,
-        positionSec: 120.0,
-        updatedAtMs: 10000,
+    test('playing rooms extrapolate elapsed server time', () {
+      final SyncEngine e = SyncEngine();
+      e.addSample(1000, 1000, 1000);
+      final double t = e.targetPosition(
+        position: 10,
+        serverTime: 5000,
+        playing: true,
+        localNowMs: 7000,
       );
-      final decision = SmoothSyncEngine.evaluate(
-        localPositionSec: 110.0,
-        remoteState: state,
-        estimatedServerNowMs: 10000,
-      );
-      expect(decision.action, SyncActionType.hardSeek);
-      expect(decision.targetPositionSec, 120.0);
+      expect(t, closeTo(12.0, 0.01));
+    });
+
+    test('rate is applied to extrapolation', () {
+      final SyncEngine e = SyncEngine();
+      e.addSample(0, 0, 0);
+      final double t = e.targetPosition(
+          position: 0, serverTime: 0, playing: true, rate: 2.0, localNowMs: 4000);
+      expect(t, closeTo(8.0, 0.01));
+    });
+
+    test('shouldSeek only above the 0.6s threshold', () {
+      final SyncEngine e = SyncEngine();
+      expect(e.shouldSeek(10.0, 10.3), isFalse);
+      expect(e.shouldSeek(10.0, 11.0), isTrue);
+    });
+
+    test('never returns a negative position', () {
+      final SyncEngine e = SyncEngine();
+      expect(e.targetPosition(position: -5, serverTime: 0, playing: false), 0);
+    });
+
+    test('reset clears the offset', () {
+      final SyncEngine e = SyncEngine();
+      e.addSample(0, 500, 100);
+      expect(e.offsetMs, isNot(0));
+      e.reset();
+      expect(e.offsetMs, 0);
     });
   });
 }
