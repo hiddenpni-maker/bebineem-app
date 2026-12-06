@@ -5,8 +5,8 @@ class RemoteConfig {
   static const String telegramUrl = 'https://t.me/otaqe_pni';
   static const String webAppUrl = 'https://hiddenpni-maker.github.io/bebineem-app/';
 
-  /// Must match pubspec version (3.0.0+12) or the updater misbehaves.
-  static const String appVersion = '3.0.0';
+  /// Must match pubspec version (3.0.1+13) or the updater misbehaves.
+  static const String appVersion = '3.0.1';
 
   static String get releasesApi =>
       'https://api.github.com/repos/$githubRepo/releases/latest';

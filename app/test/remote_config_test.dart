@@ -59,7 +59,7 @@ void main() {
       expect(RemoteConfig.releasesApi,
           'https://api.github.com/repos/hiddenpni-maker/bebineem-app/releases/latest');
       expect(RemoteConfig.serverUrl.startsWith('https://'), isTrue);
-      expect(RemoteConfig.appVersion, '3.0.0');
+      expect(RemoteConfig.appVersion, '3.0.1');
     });
   });
 

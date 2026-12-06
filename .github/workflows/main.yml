@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag, for example v3.0.0"
+        description: "Release tag, for example v3.0.1"
         required: true
-        default: "v3.0.0"
+        default: "v3.0.1"
 
 permissions:
   contents: write
@@ -364,7 +364,7 @@ jobs:
           retention-days: 7
 
   release:
-    name: Publish pre-release
+    name: Publish release
     needs:
       - android
       - windows
@@ -409,18 +409,19 @@ jobs:
           test "$(find release -name '*Windows*x64*.zip' | wc -l)" -eq 1
           ls -lh release
 
-      - name: Publish GitHub pre-release
+      - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: ببینیم ${{ steps.meta.outputs.tag }}
-          prerelease: true
+          prerelease: false
+          make_latest: true
           generate_release_notes: true
           files: release/*
           body: |
-            🦊 **ببینیم ${{ steps.meta.outputs.tag }} — نسخهٔ آزمایشی**
+            🦊 **ببینیم ${{ steps.meta.outputs.tag }}**
 
-            این نسخه فعلاً Pre-release است و به کاربران نسخهٔ پایدار پیشنهاد نمی‌شود.
+            نسخه پایدار با رفع خطای انتخاب فایل، بهبود سرور استریم محلی و پاک‌سازی خودکار فایل‌های آپدیت قدیمی.
 
             📱 **اندروید:** اگر معماری گوشی را نمی‌دانی، فایل `universal` را بگیر.
             🖥️ **ویندوز:** فایل ZIP را باز کن و `bebineem.exe` را اجرا کن.
