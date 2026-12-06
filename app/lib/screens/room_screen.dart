@@ -290,7 +290,7 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _pickVideo() async {
     final PlatformFile? picked = await FilePicker.pickFile(type: FileType.video);
     final String? path = picked?.path;
-    if (path == null) return;
+    if (picked == null || path == null) return;
     final int size = await File(path).length();
     await _player.open(Media(path), play: false);
     if (!mounted) return;
