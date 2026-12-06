@@ -1022,14 +1022,14 @@ class _RoomScreenState extends State<RoomScreen> {
                     SwitchListTile(
                       dense: true,
                       value: st.chatLocked,
-                      activeThumbColor: Fox.primary,
+                      activeColor: Fox.primary,
                       title: const Text('قفل گفتگو'),
                       onChanged: widget.socket.setChatLocked,
                     ),
                     SwitchListTile(
                       dense: true,
                       value: st.requireApproval,
-                      activeThumbColor: Fox.primary,
+                      activeColor: Fox.primary,
                       title: const Text('ورود با تأیید من'),
                       onChanged: (bool v) =>
                           widget.socket.setOptions(requireApproval: v),
@@ -1037,7 +1037,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     SwitchListTile(
                       dense: true,
                       value: st.hostOnlyControl,
-                      activeThumbColor: Fox.primary,
+                      activeColor: Fox.primary,
                       title: const Text('فقط من پخش را کنترل کنم'),
                       onChanged: (bool v) =>
                           widget.socket.setOptions(hostOnlyControl: v),

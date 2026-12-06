@@ -259,7 +259,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onChanged: (bool v) => setState(() => _requireApproval = v),
                         contentPadding: EdgeInsets.zero,
                         dense: true,
-                        activeThumbColor: Fox.primary,
+                        activeColor: Fox.primary,
                         title: const Text('ورود با تأیید من'),
                       ),
                       SwitchListTile(
@@ -267,7 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onChanged: (bool v) => setState(() => _hostOnlyControl = v),
                         contentPadding: EdgeInsets.zero,
                         dense: true,
-                        activeThumbColor: Fox.primary,
+                        activeColor: Fox.primary,
                         title: const Text('فقط من پخش را کنترل کنم'),
                       ),
                       const SizedBox(height: 8),
