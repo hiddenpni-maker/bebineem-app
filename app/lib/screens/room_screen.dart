@@ -288,34 +288,33 @@ class _RoomScreenState extends State<RoomScreen> {
   // ---------------- media ----------------
 
   Future<void> _pickVideo() async {
-    final FilePickerResult? res =
-        await FilePicker.platform.pickFiles(type: FileType.video);
-    final String? path = res?.files.single.path;
+    final PlatformFile? picked = await FilePicker.pickFile(type: FileType.video);
+    final String? path = picked?.path;
     if (path == null) return;
+    final int size = picked!.lengthSync() ?? await picked.length();
     await _player.open(Media(path), play: false);
     if (!mounted) return;
     widget.socket.setMedia(
       kind: 'local',
-      name: res!.files.single.name,
-      size: res.files.single.size,
+      name: picked.name,
+      size: size,
     );
     final String? url = await _lanServer.start(File(path));
     if (mounted && url != null) setState(() => _lanUrl = url);
   }
 
   Future<void> _pickSubtitle() async {
-    final FilePickerResult? res = await FilePicker.platform.pickFiles(
+    final PlatformFile? picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: <String>['srt', 'vtt'],
     );
-    final String? path = res?.files.single.path;
-    if (path == null) return;
-    final Uint8List bytes = await File(path).readAsBytes();
+    if (picked == null) return;
+    final Uint8List bytes = await picked.readAsBytes();
     final String text = PersianSrtFixer.decodeBytes(bytes);
     if (!mounted) return;
     _lastSubContent = text;
     setState(() => _cues = PersianSrtFixer.parse(text));
-    if (_canControl) widget.socket.uploadSubtitle(res!.files.single.name, text);
+    if (_canControl) widget.socket.uploadSubtitle(picked.name, text);
   }
 
   Future<void> _openUrlDialog() async {
