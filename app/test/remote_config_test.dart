@@ -1,4 +1,5 @@
 import 'package:bebineem/core/remote_config.dart';
+import 'package:bebineem/core/updater.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -59,6 +60,17 @@ void main() {
           'https://api.github.com/repos/hiddenpni-maker/bebineem-app/releases/latest');
       expect(RemoteConfig.serverUrl.startsWith('https://'), isTrue);
       expect(RemoteConfig.appVersion, '3.0.0');
+    });
+  });
+
+  group('FoxUpdater.isStaleUpdateArtifact', () {
+    test('cleans installed or older update binaries without touching newer pending downloads', () {
+      expect(FoxUpdater.isStaleUpdateArtifact('Bebineem-v2.9.3-universal.apk', '3.0.0'), isTrue);
+      expect(FoxUpdater.isStaleUpdateArtifact('Bebineem-v3.0.0-universal.apk.part', '3.0.0'), isTrue);
+      expect(FoxUpdater.isStaleUpdateArtifact('Bebineem-v3.0.0-Windows-x64.zip', '3.0.0'), isTrue);
+      expect(FoxUpdater.isStaleUpdateArtifact('Bebineem-v3.0.1-universal.apk', '3.0.0'), isFalse);
+      expect(FoxUpdater.isStaleUpdateArtifact('Bebineem-v3.0.1-Windows-x64.zip.part', '3.0.0'), isFalse);
+      expect(FoxUpdater.isStaleUpdateArtifact('user_settings.json', '3.0.0'), isFalse);
     });
   });
 }

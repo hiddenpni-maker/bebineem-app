@@ -62,6 +62,15 @@ class LocalStreamServer {
       return;
     }
     final int length = await f.length();
+    if (length <= 0) {
+      req.response.statusCode = HttpStatus.noContent;
+      req.response.contentLength = 0;
+      try {
+        await req.response.close();
+      } catch (_) {}
+      return;
+    }
+
     final String? range = req.headers.value(HttpHeaders.rangeHeader);
     int start = 0;
     int end = length - 1;
@@ -79,13 +88,27 @@ class LocalStreamServer {
     }
     req.response.headers
       ..set(HttpHeaders.acceptRangesHeader, 'bytes')
-      ..set(HttpHeaders.contentTypeHeader, 'video/mp4')
+      ..set(HttpHeaders.contentTypeHeader, _contentTypeFor(f.path))
       ..set('X-Content-Type-Options', 'nosniff');
     req.response.contentLength = end - start + 1;
+    if (req.method.toUpperCase() != 'HEAD') {
+      try {
+        await req.response.addStream(f.openRead(start, end + 1));
+      } catch (_) {}
+    }
     try {
-      await req.response.addStream(f.openRead(start, end + 1));
+      await req.response.close();
     } catch (_) {}
-    await req.response.close();
+  }
+
+  static String _contentTypeFor(String path) {
+    final String lower = path.toLowerCase();
+    if (lower.endsWith('.mkv')) return 'video/x-matroska';
+    if (lower.endsWith('.webm')) return 'video/webm';
+    if (lower.endsWith('.mov')) return 'video/quicktime';
+    if (lower.endsWith('.m4v')) return 'video/x-m4v';
+    if (lower.endsWith('.avi')) return 'video/x-msvideo';
+    return 'video/mp4';
   }
 
   Future<void> stop() async {

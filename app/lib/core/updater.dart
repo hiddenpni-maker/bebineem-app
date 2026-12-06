@@ -123,5 +123,31 @@ class FoxUpdater {
     }
   }
 
+  static bool isStaleUpdateArtifact(String fileName, String currentVersion) {
+    final String lower = fileName.toLowerCase();
+    if (!lower.startsWith('bebineem-')) return false;
+    final bool knownExt =
+        lower.endsWith('.apk') || lower.endsWith('.zip') || lower.endsWith('.part');
+    if (!knownExt) return false;
+    final RegExpMatch? m = RegExp(r'(\d+\.\d+\.\d+)').firstMatch(fileName);
+    if (m == null) return false;
+    final String artifactVer = m.group(1)!;
+    return !RemoteConfig.isNewer(artifactVer, currentVersion);
+  }
+
+  Future<void> cleanupStaleUpdates() async {
+    try {
+      final Directory dir = await getApplicationSupportDirectory();
+      if (!await dir.exists()) return;
+      await for (final FileSystemEntity entity in dir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final String name = entity.uri.pathSegments.last;
+        if (isStaleUpdateArtifact(name, RemoteConfig.appVersion)) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {}
+  }
+
   void dispose() => _client.close();
 }

@@ -291,7 +291,7 @@ class _RoomScreenState extends State<RoomScreen> {
     final PlatformFile? picked = await FilePicker.pickFile(type: FileType.video);
     final String? path = picked?.path;
     if (path == null) return;
-    final int size = picked!.lengthSync() ?? (await picked.length()) ?? 0;
+    final int size = await File(path).length();
     await _player.open(Media(path), play: false);
     if (!mounted) return;
     widget.socket.setMedia(

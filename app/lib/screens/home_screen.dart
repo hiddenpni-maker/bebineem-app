@@ -54,6 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _checkUpdate() async {
+    unawaited(_updater.cleanupStaleUpdates());
     final UpdateInfo? info = await _updater.check();
     if (!mounted || info == null) return;
     await showDialog<void>(
