@@ -7,9 +7,21 @@
 **با دوستات از هر جای دنیا هم‌زمان فیلم و سریال ببین — رایگان و بدون ثبت‌نام!**  
 *Watch movies & series together in real-time sync with friends anywhere — free, no account needed.*
 
-[![Open Web App](https://img.shields.io/badge/🌐_ورود_به_سایت_(بدون_نصب)-FF6B2B?style=for-the-badge)](https://hiddenpni-maker.github.io/bebineem-app/)
+[![Open Web App](https://img.shields.io/badge/🌐_ورود_به_سایت_(Web_v2.9.4)-FF6B2B?style=for-the-badge)](https://hiddenpni-maker.github.io/bebineem-app/)
 [![Android arm64-v8a](https://img.shields.io/badge/📱_دانلود_برای_اندروید_(پیشنهادی)-22C55E?style=for-the-badge)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-arm64-v8a.apk)
 [![Windows x64](https://img.shields.io/badge/💻_دانلود_برای_ویندوز-3B82F6?style=for-the-badge)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-windows-x64.zip)
+
+</div>
+
+---
+
+## 🖥️ نمای نسخه وب / Web App Preview
+
+<div align="center">
+
+<img src="docs/bebineem-web-preview.png" alt="Bebineem Web Watch-Party App Preview" width="900" />
+
+<sub>نمای زنده سایت <strong>ببینیم</strong> (<a href="https://hiddenpni-maker.github.io/bebineem-app/">Web v2.9.4</a>) — ساخت اتاق با یک کلیک، هماهنگی هم‌زمان دوطرفه، پخش زنده پنجره فیلم با صدا، چت و راهنمای دوزبانه</sub>
 
 </div>
 
@@ -18,7 +30,7 @@
 ## 🇮🇷 راهنمای خیلی ساده فارسی
 
 ### 🍿 ببینیم چیه و به چه دردی می‌خوره؟
-تصور کن تو رشت هستی و دوستت شیراز، و می‌خواید هم‌زمان یه فیلم یا سریال رو با هم ببینید. با **ببینیم** فیلم دقیقاً ثانیه‌به‌ثانیه برای هر دو نفر هماهنگ پخش می‌شه؛ یکی استپ کنه برای همه استپ می‌شه، یکی بزنه جلو برای همه می‌ره جلو — همراه با **چت، ایموجی، نظرسنجی انتخاب فیلم و زیرنویس فارسی بدون دردسر**، کاملاً رایگان و بدون ثبت‌نام!
+تصور کن تو رشت هستی و دوستت شیراز، و می‌خواید هم‌زمان یه فیلم یا سریال رو با هم ببینید. با **ببینیم** فیلم دقیقاً ثانیه‌به‌ثانیه برای هر دو نفر هماهنگ پخش می‌شه؛ یکی استپ کنه برای همه استپ می‌شه، یکی بزنه جلو برای همه می‌ره جلو — همراه با **پلیر سینمایی دوزبانه، ویس‌چت و پیام صوتی نامحدود، چت، ایموجی، نظرسنجی انتخاب فیلم، آپدیت خودکار قابل ادامه درون برنامه و زیرنویس فارسی بدون دردسر**، کاملاً رایگان و بدون ثبت‌نام!
 
 ### ⚡ چطور کار می‌کنه؟ (در ۳ قدم)
 1. **اتاق بساز:** روی دکمه ساخت اتاق کلیک کن و کد ۶ حرفی (یا لینک اتاق) رو برای دوستت بفرست.
@@ -47,6 +59,6 @@
 
 ## 🇬🇧 English Overview
 
-**Bebineem** is a free, zero-signup watch-party app for **Web, Android, and Windows**. Create a room in one click, share the 6-character code, and watch movies together in exact sync with auto-fixed Persian subtitles, live chat, reactions, polls, and up-next queue.
+**Bebineem** (`v2.9.4`) is a free, zero-signup watch-party app for **Web, Android, and Windows**. Create a room in one click, share the 6-character code, and watch movies together in exact sync with a **cinema player**, **unlimited voice chat & voice notes**, **live window screen share with audio**, auto-fixed Persian SRT subtitles, live scrollable chat, reactions, polls, Wi-Fi local stream server, resumable in-app updater, and up-next queue.
 
 - **Downloads**: [Open Web App](https://hiddenpni-maker.github.io/bebineem-app/) · [Android (New Phones / `arm64-v8a`)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-arm64-v8a.apk) · [Android (Older Phones / `armeabi-v7a`)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-armeabi-v7a.apk) · [Android (`Universal`)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-android-universal.apk) · [Windows (`x64`)](https://github.com/hiddenpni-maker/bebineem-app/releases/latest/download/bebineem-windows-x64.zip)
