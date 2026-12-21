@@ -221,16 +221,84 @@
     .vol-group { display: inline-flex; align-items: center; gap: 6px; }
     .spacer { flex: 1; min-width: 4px; }
     .room-subbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .bb-dd { position: relative; display: inline-flex; align-items: center; }
+    .bb-dd-btn { display: inline-flex; align-items: center; gap: 5px; }
+    .bb-dd-caret { font-size: 10px; opacity: 0.72; transition: transform .18s ease; }
+    .bb-dd.open .bb-dd-caret { transform: rotate(180deg); }
+    .bb-menu {
+      position: absolute; top: calc(100% + 8px); right: 0; left: auto; min-width: 248px; max-width: min(320px, calc(100vw - 24px));
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 6px; box-shadow: 0 16px 40px rgba(0,0,0,0.62), 0 0 0 1px rgba(255,255,255,0.04);
+      display: none; flex-direction: column; gap: 2px; z-index: 95;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .bb-menu.align-left { left: 0; right: auto; }
+    .bb-dd.open > .bb-menu { display: flex; animation: bbMenuIn .14s ease-out; }
+    @keyframes bbMenuIn {
+      from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .bb-menu-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 9px; border: none; background: transparent;
+      color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; text-align: right; line-height: 1.5; white-space: normal;
+      transition: background .14s ease, color .14s ease;
+    }
+    .bb-menu-item > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .bb-menu-item:hover { background: var(--surface-2); }
+    .bb-menu-item.accent { color: var(--primary); }
+    .bb-menu-item.accent:hover { background: rgba(255,107,43,0.14); }
+    .bb-menu-sub { font-size: 10.5px; color: var(--muted); font-weight: 500; flex-shrink: 0; white-space: nowrap; }
+    .bb-menu-sep { height: 1px; background: var(--border); margin: 5px 4px; }
+    .bb-menu-title {
+      font-size: 10.5px; font-weight: 800; color: var(--muted); padding: 4px 10px 3px;
+      letter-spacing: 0.2px;
+    }
+    .bb-menu-toggle {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 11px; border-radius: 9px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+      color: var(--text); transition: background .14s ease;
+    }
+    .bb-menu-toggle:hover { background: var(--surface-2); }
+    .bb-menu-toggle input[type="checkbox"] { accent-color: var(--primary); width: 15px; height: 15px; cursor: pointer; }
+    .bb-quality-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px 6px 6px;
+    }
+    .bb-quality-btn {
+      padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-family: inherit;
+      font-size: 11px; font-weight: 700; cursor: pointer; transition: all .14s ease;
+    }
+    .bb-quality-btn.active {
+      background: rgba(255,107,43,0.18); border-color: rgba(255,107,43,0.65); color: var(--primary);
+    }
+    .bb-menu-select-wrap { padding: 4px 6px 6px; display: flex; flex-direction: column; gap: 4px; }
+    .bb-menu-select-wrap select {
+      width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 11.5px;
+    }
+    .bb-voice-cluster { display: inline-flex; align-items: center; gap: 5px; }
+    .live-pill.no-audio { background: rgba(217, 119, 6, 0.94); box-shadow: 0 4px 16px rgba(217,119,6,0.38); }
     @media (max-width: 720px) {
       .room-wrap { padding: 8px; gap: 8px; }
       .room-subbar { padding: 7px 9px; gap: 6px; }
       .room-subbar-actions {
-        width: 100%; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none;
-        padding-bottom: 2px;
+        width: 100%; justify-content: flex-start; gap: 6px; flex-wrap: wrap !important;
       }
-      .room-subbar-actions::-webkit-scrollbar { display: none; }
-      .room-subbar-actions > * { flex-shrink: 0; }
+      .bb-menu {
+        position: fixed; left: 12px !important; right: 12px !important;
+        top: auto !important; bottom: 14px; min-width: 0; max-width: none;
+        max-height: 72vh; overflow-y: auto; padding: 10px; border-radius: 16px;
+        box-shadow: 0 -8px 40px rgba(0,0,0,0.78), 0 0 0 1px rgba(255,255,255,0.08);
+      }
+      .bb-menu-item { padding: 11px 12px; font-size: 13px; }
       .video-stage { min-height: 210px; aspect-ratio: 16 / 9; }
+      .video-stage.no-video { aspect-ratio: auto !important; min-height: 0; padding: 18px 12px; }
+      .empty-stage { padding: 8px 4px; width: 100%; }
+      .empty-stage h3 { font-size: 15.5px; line-height: 1.5; }
+      .empty-stage p { font-size: 12.5px; line-height: 1.75; margin-bottom: 12px; }
+      .empty-stage .btn { width: 100%; justify-content: center; font-size: 12.5px; padding: 10px 12px; }
       .controls-bar { padding: 14px 10px 8px; gap: 5px; }
       .controls-row { gap: 4px; }
       .controls-row .btn-sm { padding: 5px 8px; font-size: 11px; }
@@ -439,7 +507,7 @@
         <polygon points="45,76 55,76 50,84" fill="#0E1117"/>
       </svg>
       <span data-i18n="appName">ببینیم</span>
-      <span class="badge">Web v2.9.4</span>
+      <span class="badge">Web v2.9.5</span>
     </div>
     <div class="topbar-actions">
       <a id="topDownloadBtn" class="btn btn-primary btn-sm" href="https://github.com/hiddenpni-maker/bebineem-app/releases/latest" target="_blank" rel="noopener">
@@ -561,9 +629,9 @@
                 <text x="120" y="46" fill="#9AA4B2" font-size="7.5" text-anchor="middle">~0 MB نت</text>
               </svg>
             </div>
-            <strong style="font-size:13px;">⏯️ جلو/عقب کردن و استپ برای این حالته!</strong>
+            <strong style="font-size:13px;">⏯️ هر دو دقیقاً همون یه نسخه از فیلم رو دارید</strong>
             <span style="font-size:12px;color:var(--muted);line-height:1.7;">
-              هر کس فایل فیلم خودش رو باز می‌کنه. دکمه‌های <strong>پخش، توقف (استپ) و ۱۰ ثانیه عقب/جلو</strong> توی همین حالت کار می‌کنن و برای همه هم‌زمان عوض می‌شن. <strong>مزیت بزرگ:</strong> کیفیت اصلی بدون افت، و <strong>مصرف اینترنت در حد صفر</strong> (فقط به اندازه چت کردن!).
+              هر کس همون فایل فیلم رو از سیستم یا گوشی خودش باز می‌کنه؛ دکمه‌های <strong>پخش، توقف و جلو/عقب بردن</strong> برای همه هم‌زمان کار می‌کنه و مصرف اینترنت تقریباً صفره. <strong>نکته مهم:</strong> فیلم رو از <strong>یک سایت و یک نسخه</strong> دانلود کنید؛ اگه دو نسخه مختلف دارید، از حالت ۲ (پخش زنده) استفاده کنید!
             </span>
           </div>
 
@@ -583,15 +651,19 @@
                 <text x="198" y="74" fill="#9AA4B2" font-size="9" text-anchor="middle">بدون نیاز به دانلود</text>
               </svg>
             </div>
-            <strong style="font-size:13px;">📡 اسکرین‌شیر (پخش زنده پنجره فیلم) چطوریه؟</strong>
+            <strong style="font-size:13px;">📡 دوستت لازم نیست چیزی دانلود کنه!</strong>
             <span style="font-size:12px;color:var(--muted);line-height:1.7;">
-              اگه دوستت فیلم رو دانلود نکرده، تو فیلم رو تو پلیر خودت باز کن و دکمه <strong>«🖥️ پخش زنده پنجره فیلم»</strong> (با تیک صدا) رو بزن. تصویر و صدا <strong>بدون فیلترشکن</strong> زنده براش پخش می‌شه و کنترل عقب/جلو کردن فیلم توی پلیر خودته!
+              اگه فقط تو فیلم رو داری (یا نسخه‌های فیلمتون فرق می‌کنه)، فیلم رو توی کامپیوتر خودت باز کن و دکمه <strong>«🖥️ پخش زنده»</strong> رو بزن و تیک صدا رو روشن کن. تصویر و صدا <strong>بدون فیلترشکن</strong> زنده برای بقیه پخش می‌شه!
             </span>
           </div>
         </div>
 
         <h3 style="font-size:14px;margin-top:16px;margin-bottom:6px;">❓ سوالاتی که ممکنه برات پیش بیاد</h3>
         <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>اگه من و دوستم فیلم رو از دو سایت مختلف دانلود کنیم می‌شه با هم ببینیم؟</summary>
+            <p>چون تبلیغ اول یا ثانیه‌های فیلم تو سایت‌های مختلف فرق داره، ممکنه چند ثانیه از هم عقب و جلو بیفتید. <strong>راه‌حل راحت:</strong> یا هر دو دقیقاً همون یک فایل رو دانلود کنید، یا اصلاً فقط یک نفر فیلم رو باز کنه و با دکمه <strong>«🖥️ پخش زنده»</strong> برای بقیه نشون بده تا هیچ‌کس دیگه لازم نباشه دانلود کنه!</p>
+          </details>
           <details class="faq-item">
             <summary>فیلم من جایی آپلود می‌شه؟ حریم خصوصی چطوره؟</summary>
             <p>نه اصلاً! هیچ فیلمی جایی آپلود یا ذخیره نمی‌شه. فیلم فقط روی دستگاه خودت می‌مونه یا مستقیم بین خودت و دوستت پخش می‌شه.</p>
@@ -629,28 +701,106 @@
           <button id="participantsPill" class="badge" type="button" style="cursor:pointer;border:1px solid var(--border);" title="مشاهده اعضای اتاق">1 نفر 👥</button>
         </div>
         <div class="room-subbar-group room-subbar-actions">
-          <label id="hostOnlyWrap" class="btn btn-outline btn-sm hidden" style="cursor:pointer;">
-            <input type="checkbox" id="hostOnlyChk" /> فقط میزبان
-          </label>
-          <label id="requireApprovalWrap" class="btn btn-outline btn-sm hidden" style="cursor:pointer;" title="کاربران جدید فقط با اجازه شما وارد اتاق شوند">
-            <input type="checkbox" id="requireApprovalChk" /> 🔒 تأیید ورود
-          </label>
-          <label id="chatLockedWrap" class="btn btn-outline btn-sm hidden" style="cursor:pointer;" title="بستن چت و پیام صوتی برای مهمان‌ها">
-            <input type="checkbox" id="chatLockedChk" /> 💬🔒 بستن چت
-          </label>
-          <button id="pickLocalBtn" class="btn btn-outline btn-sm" type="button">📂 انتخاب فیلم</button>
-          <button id="directUrlBtn" class="btn btn-outline btn-sm" type="button">🔗 لینک مستقیم</button>
-          <button id="pickSubBtn" class="btn btn-outline btn-sm" type="button">💬 زیرنویس .srt</button>
-          <button id="shareScreenBtn" class="btn btn-primary btn-sm" type="button" title="اشتراک پنجره پلیر با صدا (حتی MKV) مستقیم برای اتاق">🖥️ پخش زنده پنجره فیلم</button>
-          <button id="shareFileP2pBtn" class="btn btn-outline btn-sm" type="button" title="پخش زنده فایل MP4/WebM انتخاب‌شده برای کل اتاق">📡 پخش زنده فایل</button>
-          <button id="stopLiveBtn" class="btn btn-danger btn-sm hidden" type="button">⏹️ توقف پخش زنده</button>
-          <button id="voiceJoinBtn" class="btn btn-outline btn-sm" type="button" title="ویس چت زنده بدون نیاز به فیلترشکن">🎙️ ویس چت</button>
-          <button id="voiceMuteBtn" class="btn btn-outline btn-sm hidden" type="button" title="قطع/وصل میکروفون">🎤 میکروفون باز</button>
-          <button id="voicePttBtn" class="btn btn-primary btn-sm hidden" type="button" title="نگه‌دار و صحبت کن (بدون برگشت صدا)">🗣️ نگه‌دار و حرف بزن</button>
-          <select id="audioOutputSelect" class="btn btn-outline btn-sm hidden" title="انتخاب خروجی صدا (بلندگو / هدفون / باند دیگر)" style="max-width:155px;background:var(--surface-2);color:var(--text);"></select>
-          <span id="voiceCountBadge" class="badge hidden" style="border-color:rgba(46,213,115,0.5);color:#7bed9f;">🎙️ 0</span>
-          <button id="cinemaBtn" class="btn btn-outline btn-sm" type="button" title="تاریک کردن اطراف برای تمرکز روی فیلم">🌙 سینما</button>
-          <button id="countdownBtn" class="btn btn-outline btn-sm" type="button">⏱️ ۳-۲-۱</button>
+          <!-- 1. Media Menu -->
+          <div class="bb-dd" id="mediaMenuWrap">
+            <button id="mediaMenuBtn" class="btn btn-outline btn-sm bb-dd-btn" type="button" aria-haspopup="true" aria-expanded="false">
+              <span>🎬 فیلم</span><span class="bb-dd-caret">▾</span>
+            </button>
+            <div class="bb-menu" role="menu">
+              <div class="bb-menu-title">هر دو دقیقاً یک نسخه فیلم دارید؟</div>
+              <button id="pickLocalBtn" class="bb-menu-item" type="button" role="menuitem">
+                <span>📂 انتخاب فایل فیلم</span><span class="bb-menu-sub">از دستگاه</span>
+              </button>
+              <button id="directUrlBtn" class="bb-menu-item" type="button" role="menuitem">
+                <span>🔗 پخش با لینک فیلم</span><span class="bb-menu-sub">لینک دانلود</span>
+              </button>
+              <button id="pickSubBtn" class="bb-menu-item" type="button" role="menuitem">
+                <span>💬 گذاشتن زیرنویس</span><span class="bb-menu-sub">فایل زیرنویس</span>
+              </button>
+              <div class="bb-menu-sep"></div>
+              <div style="padding:4px 10px 6px;font-size:11px;color:var(--muted);line-height:1.6;">
+                💡 اگه فایل‌هاتون از دو سایت مختلفه، به‌جای این قسمت از <strong>«🖥️ پخش زنده»</strong> استفاده کنید.
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Live Broadcast Menu / Stop Button -->
+          <div class="bb-dd" id="liveMenuWrap">
+            <button id="liveMenuBtn" class="btn btn-primary btn-sm bb-dd-btn" type="button" aria-haspopup="true" aria-expanded="false" title="فقط تو فیلم رو داری؟ برای همه زنده پخش کن">
+              <span>🖥️ پخش زنده</span><span class="bb-dd-caret">▾</span>
+            </button>
+            <div class="bb-menu" role="menu">
+              <div class="bb-menu-title">فقط تو فیلم رو داری؟ برای بقیه پخش کن</div>
+              <button id="shareScreenBtn" class="bb-menu-item accent" type="button" role="menuitem" title="پنجره فیلمت رو با صدا برای کل اتاق نشون بده">
+                <span>🖥️ اشتراک پنجره فیلم (با صدا)</span><span class="bb-menu-sub">راحت‌ترین روش</span>
+              </button>
+              <button id="shareFileP2pBtn" class="bb-menu-item" type="button" role="menuitem" title="فایلی که داخل سایت باز کردی برای بقیه پخش کن">
+                <span>📡 پخش زنده همین فایل</span><span class="bb-menu-sub">بدون دانلود بقیه</span>
+              </button>
+              <div class="bb-menu-sep"></div>
+              <div class="bb-menu-title">کیفیت تصویر پخش زنده</div>
+              <div class="bb-quality-row">
+                <button id="liveQuality720Btn" class="bb-quality-btn active" type="button">معمولی (روان‌تر)</button>
+                <button id="liveQuality1080Btn" class="bb-quality-btn" type="button">شفاف‌تر (نت خوب)</button>
+              </div>
+            </div>
+          </div>
+          <button id="stopLiveBtn" class="btn btn-danger btn-sm hidden" type="button">⏹️ توقف پخش</button>
+
+          <!-- 3. Voice Cluster (Discord-style) -->
+          <div class="bb-voice-cluster">
+            <button id="voiceJoinBtn" class="btn btn-outline btn-sm" type="button" title="صحبت صوتی زنده با اعضای اتاق">🎙️ ویس چت</button>
+            <button id="voiceMuteBtn" class="btn btn-outline btn-sm hidden" type="button" title="قطع یا وصل میکروفون">🎤 میکروفون باز</button>
+            <button id="voicePttBtn" class="btn btn-primary btn-sm hidden" type="button" title="دستت رو نگه دار و حرف بزن">🗣️ نگه‌دار</button>
+            <span id="voiceCountBadge" class="badge hidden" style="border-color:rgba(46,213,115,0.5);color:#7bed9f;">🎙️ 0</span>
+          </div>
+
+          <!-- 4. More Tools & Host Settings Menu -->
+          <div class="bb-dd" id="moreMenuWrap">
+            <button id="moreMenuBtn" class="btn btn-outline btn-sm bb-dd-btn" type="button" aria-haspopup="true" aria-expanded="false" title="ابزارها و تنظیمات اتاق">
+              <span>⚙️ بیشتر</span><span class="bb-dd-caret">▾</span>
+            </button>
+            <div class="bb-menu" role="menu">
+              <div class="bb-menu-title">ابزارهای تماشا</div>
+              <button id="cinemaBtn" class="bb-menu-item" type="button" role="menuitem" title="تاریک کردن اطراف برای تمرکز روی فیلم">
+                <span>🌙 تاریک کردن اطراف</span><span class="bb-menu-sub">حالت سینما</span>
+              </button>
+              <button id="countdownBtn" class="bb-menu-item" type="button" role="menuitem">
+                <span>⏱️ شمارش ۳-۲-۱</span><span class="bb-menu-sub">شروع هم‌زمان</span>
+              </button>
+              <button id="pipBtn" class="bb-menu-item" type="button" role="menuitem" title="کوچک کردن فیلم در گوشه صفحه">
+                <span>🖼️ پنجره کوچک شناور</span><span class="bb-menu-sub">گوشه صفحه</span>
+              </button>
+              <button id="resyncBtn" class="bb-menu-item" type="button" role="menuitem" title="اگر از بقیه عقب افتادی روی زمان اتاق برگرد">
+                <span>🔄 هماهنگ کردن دوباره</span><span class="bb-menu-sub">اگه عقب افتادی</span>
+              </button>
+
+              <div id="audioOutputWrap" class="hidden">
+                <div class="bb-menu-sep"></div>
+                <div class="bb-menu-title">خروجی صدا</div>
+                <div class="bb-menu-select-wrap">
+                  <select id="audioOutputSelect" title="انتخاب خروجی صدا (بلندگو / هدفون / باند دیگر)"></select>
+                </div>
+              </div>
+
+              <div id="hostSettingsSection" class="hidden">
+                <div class="bb-menu-sep"></div>
+                <div class="bb-menu-title">👑 تنظیمات میزبان</div>
+                <label id="hostOnlyWrap" class="bb-menu-toggle hidden">
+                  <span>کنترل فقط دست میزبان</span>
+                  <input type="checkbox" id="hostOnlyChk" />
+                </label>
+                <label id="requireApprovalWrap" class="bb-menu-toggle hidden" title="کاربران جدید فقط با اجازه شما وارد اتاق شوند">
+                  <span>🔒 تأیید ورود اعضا</span>
+                  <input type="checkbox" id="requireApprovalChk" />
+                </label>
+                <label id="chatLockedWrap" class="bb-menu-toggle hidden" title="بستن چت و پیام صوتی برای مهمان‌ها">
+                  <span>💬🔒 بستن چت مهمان‌ها</span>
+                  <input type="checkbox" id="chatLockedChk" />
+                </label>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -665,13 +815,16 @@
       <div class="video-stage no-video" id="videoStage">
         <video id="videoEl" playsinline class="hidden"></video>
         <div class="empty-stage" id="emptyStage">
-          <div style="font-size:46px;margin-bottom:8px;">🎬</div>
-          <h3 id="emptyTitle">هنوز فیلمی انتخاب نشده!</h3>
-          <p id="emptyDesc">فایل فیلمت رو انتخاب کن، لینک دانلود بده، یا اگه فقط تو فیلم رو داری با <strong>«پخش زنده پنجره فیلم»</strong> مستقیم برای دوستات پخشش کن!</p>
+          <div style="font-size:42px;margin-bottom:6px;">🎬</div>
+          <h3 id="emptyTitle">چطوری می‌خواید فیلم ببینید؟</h3>
+          <p id="emptyDesc" style="max-width:460px;line-height:1.8;">
+            <strong>فقط تو فیلم رو داری؟</strong> دکمه نارنجی «پخش زنده» رو بزن تا دوستات بدون دانلود ببینن.<br/>
+            <strong>همه دقیقاً یک نسخه از فیلم رو دارید؟</strong> هر کس فایل خودش رو انتخاب کنه (نت تقریباً صفر).
+          </p>
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-            <button id="emptyPickLocal" class="btn btn-primary" type="button">📂 انتخاب فیلم از دستگاه</button>
-            <button id="emptyPickUrl" class="btn btn-outline" type="button">🔗 لینک مستقیم</button>
-            <button id="emptyShareScreen" class="btn btn-outline" type="button" style="border-color:var(--primary);color:var(--primary);">🖥️ پخش زنده پنجره فیلم (با صدا)</button>
+            <button id="emptyShareScreen" class="btn btn-primary" type="button">🖥️ فقط من فیلم رو دارم (پخش زنده)</button>
+            <button id="emptyPickLocal" class="btn btn-outline" type="button">📂 فایل فیلم رو دارم</button>
+            <button id="emptyPickUrl" class="btn btn-outline" type="button">🔗 لینک فیلم دارم</button>
           </div>
         </div>
         <div class="sync-pill hidden" id="syncPill">🔄 همگام</div>
@@ -1422,6 +1575,7 @@
       $('roomCodePill').textContent = `${currentRoom.code} 📋`;
       $('participantsPill').textContent = `${currentRoom.participants.length} نفر 👥`;
       const isHost = socket && currentRoom.hostId === socket.id;
+      if ($('hostSettingsSection')) $('hostSettingsSection').classList.toggle('hidden', !isHost);
       $('hostOnlyWrap').classList.toggle('hidden', !isHost);
       $('hostOnlyChk').checked = !!currentRoom.hostOnlyControl;
       $('requireApprovalWrap').classList.toggle('hidden', !isHost);
@@ -1670,6 +1824,7 @@
       videoEl.muted = muted;
       videoEl.classList.remove('hidden');
       $('emptyStage').classList.add('hidden');
+      $('videoStage').classList.remove('no-video');
     }
 
     function resetRelayViewer(clearVideo = true) {
@@ -1692,7 +1847,11 @@
         videoEl.pause();
         videoEl.srcObject = null;
         videoEl.removeAttribute('src');
+        videoEl.classList.add('hidden');
+        $('emptyStage').classList.remove('hidden');
+        $('videoStage').classList.add('no-video');
         $('liveBadge').classList.add('hidden');
+        $('liveBadge').classList.remove('no-audio');
         $('tapLiveOverlay').classList.add('hidden');
       }
     }
@@ -1711,6 +1870,9 @@
       }
     }
 
+    let liveQualityPreset = localStorage.getItem('bebineem_live_quality') === '1080p' ? '1080p' : '720p';
+    let relaySendChain = Promise.resolve();
+
     function startRelayRecorder() {
       stopRelayRecorder();
       if (!isBroadcastingLive || !localBroadcastStream || !socket || !socket.connected) return;
@@ -1720,24 +1882,30 @@
       }
       relayMimeType = pickRelayMimeType(localBroadcastStream);
       let firstChunk = true;
+      relaySendChain = Promise.resolve();
       try {
+        const is1080 = liveQualityPreset === '1080p';
         const opts = {
           mimeType: relayMimeType,
-          videoBitsPerSecond: 1200000,
-          audioBitsPerSecond: 96000,
+          videoBitsPerSecond: is1080 ? 2200000 : 1200000,
+          audioBitsPerSecond: is1080 ? 128000 : 96000,
         };
         const rec = new MediaRecorder(localBroadcastStream, opts);
         relayRecorder = rec;
-        rec.ondataavailable = async (e) => {
+        rec.ondataavailable = (e) => {
           if (rec !== relayRecorder) return;
           if (!e.data || e.data.size === 0 || !isBroadcastingLive || !socket || !socket.connected) return;
           const isInit = firstChunk;
           firstChunk = false;
-          try {
-            const buf = await e.data.arrayBuffer();
+          const blob = e.data;
+          relaySendChain = relaySendChain.then(async () => {
             if (rec !== relayRecorder || !isBroadcastingLive || !socket || !socket.connected) return;
-            socket.emit('relay:chunk', { mimeType: relayMimeType, isInit, chunk: buf });
-          } catch (_) {}
+            try {
+              const buf = await blob.arrayBuffer();
+              if (rec !== relayRecorder || !isBroadcastingLive || !socket || !socket.connected) return;
+              socket.emit('relay:chunk', { mimeType: relayMimeType, isInit, chunk: buf });
+            } catch (_) {}
+          });
         };
         rec.start(500);
         lastRelayRestartAt = Date.now();
@@ -1761,8 +1929,17 @@
       }
       isBroadcastingLive = false;
       $('stopLiveBtn').classList.add('hidden');
+      if ($('liveMenuWrap')) $('liveMenuWrap').classList.remove('hidden');
       $('liveBadge').classList.add('hidden');
-      if (videoEl.srcObject) videoEl.srcObject = null;
+      $('liveBadge').classList.remove('no-audio');
+      if (videoEl.srcObject) {
+        videoEl.srcObject = null;
+        if (!videoEl.getAttribute('src')) {
+          videoEl.classList.add('hidden');
+          $('emptyStage').classList.remove('hidden');
+          $('videoStage').classList.add('no-video');
+        }
+      }
       if (notifyServer && socket && socket.connected) {
         socket.emit('rtc:stop_broadcast');
       }
@@ -1785,7 +1962,12 @@
       }
 
       $('stopLiveBtn').classList.remove('hidden');
-      $('liveBadge').textContent = '🔴 در حال پخش زنده برای اتاق (بدون VPN)';
+      if ($('liveMenuWrap')) $('liveMenuWrap').classList.add('hidden');
+      const hasAudio = stream.getAudioTracks().length > 0;
+      $('liveBadge').textContent = hasAudio
+        ? `🔴 پخش زنده (${liveQualityPreset}) • 🔊 با صدا`
+        : `🔴 پخش زنده (${liveQualityPreset}) • 🔇 بدون صدا`;
+      $('liveBadge').classList.toggle('no-audio', !hasAudio);
       $('liveBadge').classList.remove('hidden');
 
       const vTrack = stream.getVideoTracks()[0];
@@ -1798,24 +1980,56 @@
 
       socket.emit('rtc:start_broadcast', { title });
       startRelayRecorder();
-      showToast('📡 پخش زنده روی مسیر بدون VPN شروع شد! دوستات چند ثانیه دیگه تصویر رو می‌بینن.');
+      showToast(hasAudio
+        ? '📡 پخش زنده با صدا شروع شد! دوستات چند ثانیه دیگه تصویر و صدا رو می‌گیرن.'
+        : '📡 پخش زنده (بدون صدا) شروع شد.');
     }
 
     async function handleShareScreen() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-        return showToast('این مرورگر (معمولاً موبایل) از اشتراک صفحه پشتیبانی نمی‌کنه؛ از لپ‌تاپ/ویندوز یا دکمه پخش زنده فایل استفاده کن.');
+        return showToast('این مرورگر (معمولاً موبایل) از اشتراک صفحه پشتیبانی نمی‌کنه؛ از لپ‌تاپ/دسکتاپ یا دکمه پخش زنده فایل استفاده کن.');
       }
       try {
-        const stream = await navigator.mediaDevices.getDisplayMedia({
-          video: { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 24, max: 30 } },
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        });
+        const is1080 = liveQualityPreset === '1080p';
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({
+            video: is1080
+              ? { width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 }, frameRate: { ideal: 30, max: 30 } }
+              : { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 24, max: 30 } },
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+              suppressLocalAudioPlayback: false,
+            },
+            systemAudio: 'include',
+            windowAudio: 'system',
+            surfaceSwitching: 'include',
+            selfBrowserSurface: 'exclude',
+          });
+        } catch (optErr) {
+          if (optErr && (optErr.name === 'NotAllowedError' || optErr.name === 'AbortError')) {
+            throw optErr;
+          }
+          // Fallback for browsers that reject newer DisplayMediaStreamOptions (e.g. Firefox or older Chromium)
+          stream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: true,
+            systemAudio: 'include',
+          });
+        }
         if (stream.getAudioTracks().length === 0) {
-          showToast('⚠️ نکته: برای ارسال صدا، موقع انتخاب پنجره یا تب، تیک «Share audio» رو بزن!');
+          const isLinux = /linux/i.test(navigator.platform || navigator.userAgent || '');
+          showToast(
+            isLinux
+              ? '⚠️ صدا انتخاب نشد! روی لینوکس با Chrome/Edge تیک «Share system/tab audio» رو بزن (یا فیلم رو توی تب مرورگر باز کن و همون تب رو با صدا شیر کن).'
+              : '⚠️ نکته: برای ارسال صدا، موقع انتخاب پنجره یا تب، تیک «Share audio» رو بزن!'
+          );
         }
         await startBroadcastWithStream(stream, 'پخش زنده پنجره پلیر');
       } catch (err) {
-        if (err && err.name !== 'NotAllowedError') {
+        if (err && err.name !== 'NotAllowedError' && err.name !== 'AbortError') {
           showToast('خطا در اشتراک صفحه: ' + err.message);
         }
       }
@@ -2569,9 +2783,119 @@
         const outs = devices.filter((d) => d.kind === 'audiooutput');
         if (outs.length === 0) return;
         sel.innerHTML = outs.map((d, i) => `<option value="${escapeHtml(d.deviceId)}">🔊 ${escapeHtml(d.label || ('خروجی صدا ' + (i + 1)))}</option>`).join('');
+        if ($('audioOutputWrap')) $('audioOutputWrap').classList.remove('hidden');
         sel.classList.remove('hidden');
         if (selectedAudioSinkId) sel.value = selectedAudioSinkId;
       } catch (_) {}
+    }
+
+    // --- v2.9.5: Clean Google Meet / Discord-style Dropdowns, Live Quality, PiP & Manual Resync ---
+    function closeAllToolbarMenus(exceptWrap = null) {
+      document.querySelectorAll('.bb-dd.open').forEach((w) => {
+        if (w !== exceptWrap) {
+          w.classList.remove('open');
+          const b = w.querySelector('.bb-dd-btn');
+          if (b) b.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+    [
+      ['mediaMenuWrap', 'mediaMenuBtn'],
+      ['liveMenuWrap', 'liveMenuBtn'],
+      ['moreMenuWrap', 'moreMenuBtn'],
+    ].forEach(([wrapId, btnId]) => {
+      const wrap = $(wrapId);
+      const btn = $(btnId);
+      if (!wrap || !btn) return;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !wrap.classList.contains('open');
+        closeAllToolbarMenus(wrap);
+        wrap.classList.toggle('open', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen && window.innerWidth > 720) {
+          const menu = wrap.querySelector('.bb-menu');
+          if (menu) {
+            menu.classList.remove('align-left');
+            const rect = menu.getBoundingClientRect();
+            if (rect.left < 8) menu.classList.add('align-left');
+          }
+        }
+      });
+      wrap.querySelectorAll('.bb-menu-item').forEach((item) => {
+        item.addEventListener('click', () => closeAllToolbarMenus());
+      });
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.bb-dd')) closeAllToolbarMenus();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllToolbarMenus();
+    });
+
+    function syncLiveQualityUi() {
+      const b720 = $('liveQuality720Btn');
+      const b1080 = $('liveQuality1080Btn');
+      if (b720) b720.classList.toggle('active', liveQualityPreset === '720p');
+      if (b1080) b1080.classList.toggle('active', liveQualityPreset === '1080p');
+    }
+    if ($('liveQuality720Btn')) {
+      $('liveQuality720Btn').onclick = (e) => {
+        e.stopPropagation();
+        liveQualityPreset = '720p';
+        localStorage.setItem('bebineem_live_quality', '720p');
+        syncLiveQualityUi();
+        showToast('📺 کیفیت پخش زنده: 720p روان (مناسب اینترنت معمولی)');
+      };
+    }
+    if ($('liveQuality1080Btn')) {
+      $('liveQuality1080Btn').onclick = (e) => {
+        e.stopPropagation();
+        liveQualityPreset = '1080p';
+        localStorage.setItem('bebineem_live_quality', '1080p');
+        syncLiveQualityUi();
+        showToast('📺 کیفیت پخش زنده: 1080p باکیفیت (نیازمند آپلود بهتر)');
+      };
+    }
+    syncLiveQualityUi();
+
+    if ($('pipBtn')) {
+      $('pipBtn').onclick = async () => {
+        if (!document.pictureInPictureEnabled || !videoEl || videoEl.classList.contains('hidden')) {
+          return showToast('اول فیلم یا پخش زنده رو باز کن (یا مرورگرت از تصویر در تصویر پشتیبانی نمی‌کنه).');
+        }
+        try {
+          if (document.pictureInPictureElement) {
+            await document.exitPictureInPicture();
+          } else {
+            await videoEl.requestPictureInPicture();
+          }
+        } catch (err) {
+          showToast('خطا در حالت تصویر در تصویر: ' + (err && err.message ? err.message : 'ناموفق'));
+        }
+      };
+    }
+
+    if ($('resyncBtn')) {
+      $('resyncBtn').onclick = () => {
+        if (!currentRoom) return showToast('هنوز وارد اتاقی نشدی!');
+        if (watchingHostId) {
+          if (videoEl.buffered && videoEl.buffered.length > 0) {
+            const end = videoEl.buffered.end(videoEl.buffered.length - 1);
+            if (isFinite(end) && end > 0.4) {
+              videoEl.currentTime = Math.max(0, end - 0.35);
+            }
+          }
+          showToast('🔄 به آخرین لحظه پخش زنده همگام شد!');
+          return;
+        }
+        if (currentRoom.playback && videoEl && !videoEl.classList.contains('hidden')) {
+          applyRemotePlayback(currentRoom.playback, true);
+          showToast('🔄 زمان فیلم با اتاق همگام شد!');
+        } else {
+          showToast('فعلاً فیلمی برای همگام‌سازی در حال پخش نیست.');
+        }
+      };
     }
 
     async function applyAudioOutputSink(sinkId) {
