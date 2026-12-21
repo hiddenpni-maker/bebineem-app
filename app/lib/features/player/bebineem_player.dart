@@ -40,10 +40,15 @@ class BebineemPlayer extends StatefulWidget {
   });
 
   @override
-  State<BebineemPlayer> createState() => _BebineemPlayerState();
+  State<BebineemPlayer> createState() => BebineemPlayerState();
 }
 
-class _BebineemPlayerState extends State<BebineemPlayer> {
+class BebineemPlayerState extends State<BebineemPlayer> {
+  Future<void> forceResyncNow() async {
+    final room = widget.socketService.room;
+    if (room == null) return;
+    await _applyRemotePlayback(room.playback);
+  }
   late final Player _player;
   late final VideoController _videoController;
 

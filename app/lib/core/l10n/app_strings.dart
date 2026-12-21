@@ -134,8 +134,8 @@ class AppStrings {
   String get hostTag => fa ? ' (میزبان)' : ' (Host)';
   String get bufferingTag => fa ? ' • بافر' : ' • buffering';
   String get durationMismatchWarning => fa
-      ? 'مدت‌زمان فایل تو با فایل میزبان فرق داره! ممکنه نسخه سانسورشده یا یه فایل دیگه انتخاب کرده باشی.'
-      : 'Your file duration differs from the host’s video. You might have a different cut.';
+      ? 'طول این فایل با فایل میزبان فرق داره! احتمالاً از دو سایت مختلف دانلود کردید و ممکنه چند ثانیه عقب و جلو بشه.'
+      : 'Your file duration differs from the host’s video. You might have downloaded from different sources.';
   String get inviteCopied => fa
       ? 'کد ۶ رقمی اتاق کپی شد! بفرست برای دوستات.'
       : '6-char room code copied!';
@@ -148,8 +148,8 @@ class AppStrings {
   String get directUrlDialogTitle =>
       fa ? 'پخش از لینک مستقیم' : 'Stream from Direct URL';
   String get directUrlDialogDesc => fa
-      ? 'لینک مستقیم دانلود فیلم (MKV یا MP4) رو بذار تا همه بدون مصرف ترافیک سرور ببینن:'
-      : 'Paste a direct video link (MKV or MP4) to stream together:';
+      ? 'لینک دانلود فیلم رو اینجا بذار تا همه‌تون با هم و هم‌زمان ببینید:'
+      : 'Paste a direct video link to watch together:';
   String get movieNameOptional =>
       fa ? 'اسم فیلم (اختیاری)' : 'Movie title (optional)';
   String get playForRoom => fa ? 'پخش برای اتاق' : 'Play for Room';
@@ -188,18 +188,18 @@ class AppStrings {
       ? 'میزبان فایل «$title» رو انتخاب کرده'
       : 'Host picked "$title"';
   String get noMovieYet =>
-      fa ? 'هنوز فیلمی انتخاب نشده!' : 'No movie selected yet';
+      fa ? 'چطوری می‌خواید فیلم ببینید؟' : 'How do you want to watch?';
   String get pickLocalHint => fa
-      ? 'همون فایل رو از دستگاهت انتخاب کن یا از میزبان بخواه «پخش Wi-Fi» رو روشن کنه.'
-      : 'Pick the same file locally or ask the host to turn on LAN Wi-Fi stream.';
+      ? 'همون نسخه از فایل فیلم رو از دستگاهت انتخاب کن (اگه نسخه دیگه داری، از پخش وای‌فای یا پخش زنده وب استفاده کنید).'
+      : 'Pick the exact same movie file on your device, or ask the host to stream over Wi-Fi.';
   String get pickAnySourceHint => fa
-      ? 'فایل MKV/MP4 رو انتخاب کن، مستقیم توی Wi-Fi پخشش کن، یا لینک مستقیم دانلود بده.'
-      : 'Pick an MKV/MP4 file, stream it over Wi-Fi/LAN, or paste a direct URL.';
+      ? 'اگه هر دو دقیقاً یک نسخه فیلم دارید هر کس فایل خودش رو باز کنه (نت تقریباً صفر). اگه کنار همید از پخش وای‌فای استفاده کن!'
+      : 'If everyone has the exact same file, open it locally (~0 data), or share over Wi-Fi / direct link.';
   String get pickLocalBtn =>
-      fa ? 'انتخاب فایل محلی' : 'Local File';
+      fa ? 'فایل فیلم رو دارم' : 'Open Movie File';
   String get lanShareBtn =>
-      fa ? 'اشتراک فایل در Wi-Fi' : 'Share over Wi-Fi';
-  String get pickUrlBtn => fa ? 'لینک مستقیم' : 'Direct Link';
+      fa ? 'پخش روی وای‌فای خونه' : 'Share on Wi-Fi';
+  String get pickUrlBtn => fa ? 'لینک فیلم دارم' : 'Paste Movie Link';
 
   // Social Panel (Chat / Poll / Queue)
   String get tabChat => fa ? 'گپ' : 'Chat';

@@ -35,7 +35,7 @@ class RoomScreen extends StatefulWidget {
 
 class _RoomScreenState extends State<RoomScreen> {
   final LocalStreamServer _lanServer = LocalStreamServer();
-  final GlobalKey _playerKey = GlobalKey();
+  final GlobalKey<BebineemPlayerState> _playerKey = GlobalKey<BebineemPlayerState>();
   String? _localFilePath;
   bool _showChat = true;
   bool _isFullscreen = false;
@@ -539,7 +539,6 @@ class _RoomScreenState extends State<RoomScreen> {
 
     final screenWidth = MediaQuery.of(context).size.width;
     final isWide = screenWidth >= 880;
-    final isExtraWide = screenWidth >= 1180;
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 80;
     final myParticipant =
         room.participants.cast<ParticipantModel?>().firstWhere(
@@ -606,119 +605,70 @@ class _RoomScreenState extends State<RoomScreen> {
                     ),
               actions: isWide
                   ? [
-                      if (widget.socketService.isHost && isExtraWide) ...[
-                        Tooltip(
-                          message: s.fa ? 'کاربران جدید فقط با اجازه شما وارد شوند' : 'Require approval',
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.lock_outline_rounded, size: 16),
-                              Switch(
-                                value: room.requireApproval,
-                                activeColor: AppTheme.primary,
-                                onChanged: (v) => widget.socketService.setRequireApproval(v),
-                              ),
-                            ],
-                          ),
+                      // 1. Clean Film & Subtitle Menu (Google Meet / Discord style)
+                      PopupMenuButton<String>(
+                        tooltip: s.fa ? 'انتخاب فیلم و زیرنویس' : 'Movie & Subtitles',
+                        color: AppTheme.surface,
+                        offset: const Offset(0, 44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(color: Color(0xFF2B3245)),
                         ),
-                        Tooltip(
-                          message: s.hostOnlyTooltip,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(s.hostOnlyLabel, style: const TextStyle(fontSize: 12)),
-                              Switch(
-                                value: room.hostOnlyControl,
-                                activeColor: AppTheme.primary,
-                                onChanged: (v) => widget.socketService.setHostOnlyControl(v),
-                              ),
-                            ],
+                        onSelected: (val) {
+                          if (val == 'local') {
+                            _pickLocalVideoFile();
+                          } else if (val == 'lan') {
+                            _shareLocalFileOverLan(s);
+                          } else if (val == 'url') {
+                            _openDirectUrlDialog(s);
+                          } else if (val == 'sub') {
+                            _pickAndBroadcastSubtitle(s);
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'local',
+                            child: Text(s.fa ? '📂 انتخاب فایل فیلم' : '📂 Open Movie File'),
                           ),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () =>
-                              widget.socketService.setChatLocked(!room.chatLocked),
-                          icon: Icon(
-                            room.chatLocked
-                                ? Icons.comments_disabled_rounded
-                                : Icons.forum_outlined,
-                            color: room.chatLocked ? AppTheme.accent : null,
-                          ),
-                          tooltip: room.chatLocked
-                              ? (s.fa ? 'باز کردن چت اتاق' : 'Unlock chat')
-                              : (s.fa ? 'بستن چت اتاق برای مهمان‌ها' : 'Lock chat'),
-                        ),
-                      ] else if (widget.socketService.isHost)
-                        PopupMenuButton<String>(
-                          tooltip: s.fa ? 'تنظیمات میزبان' : 'Host settings',
-                          icon: const Icon(Icons.admin_panel_settings_outlined),
-                          color: AppTheme.surface,
-                          onSelected: (val) {
-                            if (val == 'approval') {
-                              widget.socketService.setRequireApproval(!room.requireApproval);
-                            } else if (val == 'host_only') {
-                              widget.socketService.setHostOnlyControl(!room.hostOnlyControl);
-                            } else if (val == 'chat_lock') {
-                              widget.socketService.setChatLocked(!room.chatLocked);
-                            }
-                          },
-                          itemBuilder: (_) => [
+                          if (widget.socketService.canControl) ...[
                             PopupMenuItem(
-                              value: 'approval',
-                              child: Text(room.requireApproval
-                                  ? (s.fa ? '🔓 غیرفعال‌کردن تأیید ورود' : '🔓 Disable Join Approval')
-                                  : (s.fa ? '🔒 فعال‌کردن تأیید ورود مهمان' : '🔒 Require Join Approval')),
+                              value: 'lan',
+                              child: Text(s.fa ? '📡 پخش روی وای‌فای خونه' : '📡 Share on Wi-Fi'),
                             ),
                             PopupMenuItem(
-                              value: 'host_only',
-                              child: Text(room.hostOnlyControl
-                                  ? (s.fa ? '🔓 کنترل پخش برای همه' : '🔓 Everyone can control')
-                                  : (s.fa ? '🔒 کنترل پخش فقط برای میزبان' : '🔒 Host-only control')),
+                              value: 'url',
+                              child: Text(s.fa ? '🔗 پخش با لینک فیلم' : '🔗 Paste Movie Link'),
                             ),
                             PopupMenuItem(
-                              value: 'chat_lock',
-                              child: Text(room.chatLocked
-                                  ? (s.fa ? '💬 باز کردن چت اتاق' : '💬 Unlock chat')
-                                  : (s.fa ? '🔒 بستن چت برای مهمان‌ها' : '🔒 Lock chat')),
+                              value: 'sub',
+                              child: Text(s.fa ? '💬 گذاشتن زیرنویس فارسی' : '💬 Pick Subtitle'),
                             ),
                           ],
-                        ),
-                      IconButton(
-                        onPressed: _pickLocalVideoFile,
-                        icon: const Icon(Icons.folder_open),
-                        tooltip: s.pickLocalTooltip,
-                      ),
-                      if (widget.socketService.canControl) ...[
-                        IconButton(
-                          onPressed: () => _shareLocalFileOverLan(s),
-                          icon: Icon(
-                            Icons.wifi_tethering,
-                            color: _lanServer.isRunning ? AppTheme.success : null,
+                        ],
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surfaceElevated,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF2B3245)),
                           ),
-                          tooltip: s.lanShareTooltip,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.movie_outlined, size: 16, color: AppTheme.primary),
+                              const SizedBox(width: 6),
+                              Text(
+                                s.fa ? 'فیلم' : 'Movie',
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(width: 2),
+                              const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+                            ],
+                          ),
                         ),
-                        IconButton(
-                          onPressed: () => _openDirectUrlDialog(s),
-                          icon: const Icon(Icons.link),
-                          tooltip: s.directLinkTooltip,
-                        ),
-                        IconButton(
-                          onPressed: () => _pickAndBroadcastSubtitle(s),
-                          icon: const Icon(Icons.subtitles_outlined),
-                          tooltip: s.uploadSubTooltip,
-                        ),
-                        IconButton(
-                          onPressed: () => widget.socketService.triggerCountdown(),
-                          icon: const Icon(Icons.timer_3_outlined),
-                          tooltip: s.countdownTooltip,
-                        ),
-                      ],
-                      IconButton(
-                        onPressed: () => showBebineemGuideDialog(context, s),
-                        icon: const Icon(Icons.help_outline_rounded),
-                        tooltip: s.fa ? 'راهنمای استفاده' : 'Guide',
                       ),
+                      // 2. Voice Talk Button
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                         child: ElevatedButton.icon(
@@ -745,6 +695,7 @@ class _RoomScreenState extends State<RoomScreen> {
                           ),
                         ),
                       ),
+                      // 3. Toggle Chat Panel
                       IconButton(
                         onPressed: () => setState(() => _showChat = !_showChat),
                         icon: Icon(
@@ -753,6 +704,77 @@ class _RoomScreenState extends State<RoomScreen> {
                         ),
                         tooltip: s.toggleChatTooltip,
                       ),
+                      // 4. More Tools & Host Settings Menu
+                      PopupMenuButton<String>(
+                        tooltip: s.fa ? 'ابزارها و تنظیمات اتاق' : 'More & Settings',
+                        icon: const Icon(Icons.tune_rounded),
+                        color: AppTheme.surface,
+                        offset: const Offset(0, 44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(color: Color(0xFF2B3245)),
+                        ),
+                        onSelected: (val) async {
+                          if (val == 'resync') {
+                            await _playerKey.currentState?.forceResyncNow();
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(s.fa ? '🔄 زمان فیلم با اتاق هماهنگ شد!' : '🔄 Resynced with room!'),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          } else if (val == 'countdown') {
+                            widget.socketService.triggerCountdown();
+                          } else if (val == 'guide') {
+                            showBebineemGuideDialog(context, s);
+                          } else if (val == 'approval') {
+                            widget.socketService.setRequireApproval(!room.requireApproval);
+                          } else if (val == 'host_only') {
+                            widget.socketService.setHostOnlyControl(!room.hostOnlyControl);
+                          } else if (val == 'chat_lock') {
+                            widget.socketService.setChatLocked(!room.chatLocked);
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'resync',
+                            child: Text(s.fa ? '🔄 هماهنگ کردن دوباره' : '🔄 Resync now'),
+                          ),
+                          if (widget.socketService.canControl)
+                            PopupMenuItem(
+                              value: 'countdown',
+                              child: Text(s.fa ? '⏱️ شمارش ۳-۲-۱' : '⏱️ 3-2-1 Countdown'),
+                            ),
+                          PopupMenuItem(
+                            value: 'guide',
+                            child: Text(s.fa ? '❓ راهنمای ساده' : '❓ Simple Guide'),
+                          ),
+                          if (widget.socketService.isHost) ...[
+                            const PopupMenuDivider(),
+                            PopupMenuItem(
+                              value: 'approval',
+                              child: Text(room.requireApproval
+                                  ? (s.fa ? '🔓 برداشتن تأیید ورود' : '🔓 Disable Join Approval')
+                                  : (s.fa ? '🔒 تأیید ورود اعضا' : '🔒 Require Join Approval')),
+                            ),
+                            PopupMenuItem(
+                              value: 'host_only',
+                              child: Text(room.hostOnlyControl
+                                  ? (s.fa ? '🔓 کنترل فیلم برای همه' : '🔓 Everyone can control')
+                                  : (s.fa ? '👑 کنترل فقط دست میزبان' : '👑 Host-only control')),
+                            ),
+                            PopupMenuItem(
+                              value: 'chat_lock',
+                              child: Text(room.chatLocked
+                                  ? (s.fa ? '💬 باز کردن چت اتاق' : '💬 Unlock chat')
+                                  : (s.fa ? '💬🔒 بستن چت مهمان‌ها' : '💬🔒 Lock chat')),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(width: 4),
                     ]
                   : [
                       IconButton(
@@ -809,7 +831,11 @@ class _RoomScreenState extends State<RoomScreen> {
                       PopupMenuButton<String>(
                         icon: const Icon(Icons.more_vert_rounded),
                         color: AppTheme.surface,
-                        onSelected: (val) {
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(color: Color(0xFF2B3245)),
+                        ),
+                        onSelected: (val) async {
                           switch (val) {
                             case 'local':
                               _pickLocalVideoFile();
@@ -822,6 +848,17 @@ class _RoomScreenState extends State<RoomScreen> {
                               break;
                             case 'sub':
                               _pickAndBroadcastSubtitle(s);
+                              break;
+                            case 'resync':
+                              await _playerKey.currentState?.forceResyncNow();
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(s.fa ? '🔄 زمان فیلم با اتاق هماهنگ شد!' : '🔄 Resynced with room!'),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              }
                               break;
                             case 'countdown':
                               widget.socketService.triggerCountdown();
@@ -849,54 +886,62 @@ class _RoomScreenState extends State<RoomScreen> {
                         itemBuilder: (_) => [
                           PopupMenuItem(
                             value: 'local',
-                            child: Text(s.fa ? '📂 انتخاب فایل فیلم' : '📂 Pick local file'),
+                            child: Text(s.fa ? '📂 انتخاب فایل فیلم' : '📂 Open Movie File'),
                           ),
                           if (widget.socketService.canControl) ...[
                             PopupMenuItem(
                               value: 'lan',
-                              child: Text(s.fa ? '📡 اشتراک فایل روی Wi-Fi' : '📡 Wi-Fi Share'),
+                              child: Text(s.fa ? '📡 پخش روی وای‌فای خونه' : '📡 Share on Wi-Fi'),
                             ),
                             PopupMenuItem(
                               value: 'url',
-                              child: Text(s.fa ? '🔗 لینک مستقیم فیلم' : '🔗 Direct URL'),
+                              child: Text(s.fa ? '🔗 پخش با لینک فیلم' : '🔗 Paste Movie Link'),
                             ),
                             PopupMenuItem(
                               value: 'sub',
-                              child: Text(s.fa ? '💬 انتخاب زیرنویس فارسی' : '💬 Pick Subtitle'),
-                            ),
-                            PopupMenuItem(
-                              value: 'countdown',
-                              child: Text(s.fa ? '⏱️ شمارش معکوس ۳-۲-۱' : '⏱️ 3-2-1 Countdown'),
+                              child: Text(s.fa ? '💬 گذاشتن زیرنویس فارسی' : '💬 Pick Subtitle'),
                             ),
                           ],
+                          const PopupMenuDivider(),
+                          PopupMenuItem(
+                            value: 'resync',
+                            child: Text(s.fa ? '🔄 هماهنگ کردن دوباره' : '🔄 Resync now'),
+                          ),
+                          if (widget.socketService.canControl)
+                            PopupMenuItem(
+                              value: 'countdown',
+                              child: Text(s.fa ? '⏱️ شمارش ۳-۲-۱' : '⏱️ 3-2-1 Countdown'),
+                            ),
                           PopupMenuItem(
                             value: 'participants',
                             child: Text(s.fa ? '👥 اعضای اتاق (${room.participants.length})' : '👥 Participants'),
                           ),
+                          PopupMenuItem(
+                            value: 'guide',
+                            child: Text(s.fa ? '❓ راهنمای ساده' : '❓ Simple Guide'),
+                          ),
                           if (widget.socketService.isHost) ...[
+                            const PopupMenuDivider(),
                             PopupMenuItem(
                               value: 'approval',
                               child: Text(room.requireApproval
-                                  ? (s.fa ? '🔓 غیرفعال‌کردن تأیید ورود' : '🔓 Disable Join Approval')
-                                  : (s.fa ? '🔒 فعال‌کردن تأیید ورود مهمان' : '🔒 Require Join Approval')),
+                                  ? (s.fa ? '🔓 برداشتن تأیید ورود' : '🔓 Disable Join Approval')
+                                  : (s.fa ? '🔒 تأیید ورود اعضا' : '🔒 Require Join Approval')),
                             ),
                             PopupMenuItem(
                               value: 'chat_lock',
                               child: Text(room.chatLocked
                                   ? (s.fa ? '💬 باز کردن چت اتاق' : '💬 Unlock chat')
-                                  : (s.fa ? '🔒 بستن چت برای مهمان‌ها' : '🔒 Lock chat')),
+                                  : (s.fa ? '💬🔒 بستن چت مهمان‌ها' : '💬🔒 Lock chat')),
                             ),
                             PopupMenuItem(
                               value: 'host_only',
                               child: Text(room.hostOnlyControl
-                                  ? (s.fa ? '🔓 کنترل پخش برای همه' : '🔓 Everyone can control')
-                                  : (s.fa ? '🔒 کنترل پخش فقط برای میزبان' : '🔒 Host-only control')),
+                                  ? (s.fa ? '🔓 کنترل فیلم برای همه' : '🔓 Everyone can control')
+                                  : (s.fa ? '👑 کنترل فقط دست میزبان' : '👑 Host-only control')),
                             ),
                           ],
-                          PopupMenuItem(
-                            value: 'guide',
-                            child: Text(s.fa ? '❓ راهنمای تصویری' : '❓ Visual Guide'),
-                          ),
+                          const PopupMenuDivider(),
                           PopupMenuItem(
                             value: 'leave',
                             child: Text(

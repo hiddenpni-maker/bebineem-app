@@ -94,10 +94,10 @@ class _VisualModesTab extends StatelessWidget {
             centerLabel: fa ? 'مصرف نت ≈ ۰' : '~0 MB Data',
             rightIcon: Icons.laptop_rounded,
             rightLabel: fa ? 'فایل روی دستگاه دوستت' : "Friend's file",
-            title: fa ? '⏯️ جلو/عقب کردن و استپ برای این حالته!' : '⏯️ Play, Pause & Seek work here!',
+            title: fa ? '⏯️ هر دو دقیقاً یک نسخه از فیلم رو دارید' : '⏯️ Everyone has the exact same file',
             body: fa
-                ? 'هر نفر فایل فیلم خودش رو باز می‌کنه. دکمه‌های پخش، توقف (استپ) و ۱۰ ثانیه عقب/جلو تو این حالت برای همه هم‌زمان کار می‌کنه. مزیت بزرگش: کیفیت اصلی بدون افت و مصرف اینترنت در حد صفر (فقط در حد چت کردن)!'
-                : 'Each person opens their own file. Play/Pause/Seek stay in exact sync with original quality and almost zero internet usage.',
+                ? 'هر کس همون فایل فیلم رو از دستگاه خودش باز می‌کنه؛ دکمه‌های پخش، توقف و جلو/عقب بردن برای همه هم‌زمان کار می‌کنه و مصرف اینترنت تقریباً صفره. نکته مهم: فیلم رو از یک سایت و یک نسخه دانلود کنید!'
+                : 'Each person opens the exact same file. Play/Pause/Seek stay in sync with original quality and almost zero internet usage.',
           ),
           const SizedBox(height: 10),
           _ModeDiagramCard(
@@ -109,10 +109,10 @@ class _VisualModesTab extends StatelessWidget {
             centerLabel: fa ? 'پخش زنده' : 'Live Stream',
             rightIcon: Icons.ondemand_video_rounded,
             rightLabel: fa ? 'تماشای زنده دوستت' : 'Friend watches live',
-            title: fa ? '🖥️ پخش روی Wi-Fi یا اسکرین‌شیر چطوریه؟' : '🖥️ How Wi-Fi / Screen Share works',
+            title: fa ? '🖥️ دوستت لازم نیست چیزی دانلود کنه!' : '🖥️ Your friend does not need to download',
             body: fa
-                ? '• تو یه خونه هستید: دکمه «اشتراک فایل در Wi-Fi» رو بزن تا فیلم مستقیم برای دوستت پخش بشه.\n'
-                    '• دو تا شهر مختلف هستید: تو نسخه وب ببینیم دکمه «پخش زنده پنجره فیلم» (اسکرین‌شیر با صدا) رو بزن؛ فیلم بدون فیلترشکن زنده برای دوستت پخش می‌شه و کنترل جلو/عقب کردنش دست میزبان تو پلیر خودشه!'
+                ? '• تو یه خونه هستید: دکمه «پخش روی وای‌فای خونه» رو بزن تا فیلم مستقیم برای دوستت پخش بشه.\n'
+                    '• دو تا شهر مختلف هستید: توی نسخه وب ببینیم دکمه «پخش زنده» رو بزن (با تیک صدا)؛ فیلم بدون فیلترشکن زنده برای دوستت پخش می‌شه!'
                 : '• Same Wi-Fi: Tap Wi-Fi Share to stream directly.\n'
                     '• Different cities: Use Screen Share in the web app to stream live with sound (VPN-free).',
           ),
@@ -262,6 +262,10 @@ class _FaqTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = fa
         ? [
+            (
+              'اگه من و دوستم فیلم رو از دو سایت مختلف دانلود کنیم می‌شه با هم ببینیم؟',
+              'چون تبلیغ اول یا ثانیه‌های فیلم تو سایت‌های مختلف فرق داره، ممکنه چند ثانیه از هم عقب و جلو بیفتید. راه‌حل راحت: یا هر دو دقیقاً همون یک فایل رو از یک سایت دانلود کنید، یا فقط یک نفر فیلم رو باز کنه و از «پخش روی وای‌فای خونه» (یا «پخش زنده» در نسخه وب) استفاده کنید!',
+            ),
             (
               'فیلم من جایی آپلود می‌شه؟',
               'نه اصلاً! هیچ فیلمی جایی آپلود یا ذخیره نمی‌شه. فیلم روی دستگاه خودت پخش می‌شه و سرور فقط ثانیه پخش و پیام‌های چت رو هماهنگ می‌کنه.',
